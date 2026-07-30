@@ -10,12 +10,15 @@
 
 # Regenerable pipeline outputs
 /outputs/**
-!/outputs/.gitkeep
+!/outputs/README.md
 
 # Secrets and local configuration
 .env
 .env.*
 !.env.example
+config/*.local.yml
+config/*.local.yaml
+config/*.local.json
 *.pem
 *.key
 secrets.*
@@ -66,4 +69,3 @@ Desktop.ini
 *.temp
 *.bak
 *.inspect.ndjson
-

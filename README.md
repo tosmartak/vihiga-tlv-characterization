@@ -45,6 +45,16 @@ The neutral term **entry** is used throughout the analytical workflow because th
 
 The report will provide the complete species- and entry-level catalogue. The manuscripts will answer narrower inferential questions and will not claim nutritional superiority, consumer preference, disease resistance, or overall agronomic superiority because these outcomes were not directly measured.
 
+The editable report and manuscript files are maintained in the approved internal
+workspace rather than Git. Add the team links below when those documents are
+created, and replace or supplement them with public links after publication.
+
+| Material | Internal working link | Public link |
+|---|---|---|
+| Comprehensive characterization report | To be added | CGSpace handle to be added |
+| Primary manuscript | To be added | DOI to be added |
+| Conditional germination manuscript | To be added if it passes the quality gate | DOI to be added |
+
 ## Data architecture
 
 The principal analytical identifiers are:
@@ -66,7 +76,8 @@ The Season 1 XLSForm and the later-season form store selected traits at differen
 ```text
 .
 ├── .github/                 # Issue and pull-request templates
-├── config/                  # Non-sensitive pipeline configuration
+├── config/
+│   └── audit.yml            # Non-sensitive project-relative audit settings
 ├── data/
 │   ├── raw/                 # Immutable source exports, ignored by Git
 │   ├── interim/             # Intermediate files, ignored by Git
@@ -94,14 +105,11 @@ The Season 1 XLSForm and the later-season form store selected traits at differen
 │   ├── 05-figures/
 │   └── 06-reporting/
 ├── outputs/                 # Regenerable outputs, ignored by Git
-├── reports/                 # Report source, final assets, and publication files
-├── manuscripts/
-│   ├── primary/
-│   └── germination-dynamics/
 ├── tests/                   # Automated checks for identifiers, ranges, and outputs
 ├── .gitattributes
 ├── .gitignore
 ├── CONTRIBUTING.md
+├── requirements.txt
 └── README.md
 ```
 
@@ -118,7 +126,13 @@ The Season 1 XLSForm and the later-season form store selected traits at differen
 9. Execute descriptive, species-specific, entry-specific, block-adjusted, stability, and multivariate analyses from scripted workflows.
 10. Generate report and manuscript tables and figures directly from versioned analysis outputs.
 
-See [Study design](docs/study-design.md), [Data management](docs/data-management.md), and [Repository setup](docs/repository-setup.md) for operational detail.
+Run the current audit from the repository root with:
+
+```powershell
+python .\scripts\02-audit\run_audit.py --config .\config\audit.yml
+```
+
+See [Audit instructions](scripts/02-audit/README.md), [Study design](docs/study-design.md), [Data management](docs/data-management.md), and [Repository setup](docs/repository-setup.md) for operational detail.
 
 ## Data governance
 
@@ -128,13 +142,26 @@ The repository ignores raw, interim, processed, and external data by default. Th
 
 Git history is not an appropriate mechanism for correcting confidential data after accidental disclosure. If a sensitive value is committed, stop sharing the repository, rotate any exposed credentials, and notify the repository administrator immediately.
 
+## Data availability
+
+The research data are not stored in this Git repository. Raw, interim, and
+analysis-ready datasets remain in the approved project workspace while data
+completion, verification, documentation, and release approval are in progress.
+
+When the approved publication dataset is released, add its repository link, DOI,
+version, licence, and access conditions here:
+
+- Publication dataset: To be added
+- Data dictionary: To be added
+- Reuse licence: To be confirmed
+
 ## Collaboration
 
 - Create one branch per bounded task, such as `audit/final-recheck` or `analysis/amaranth-models`.
 - Use pull requests for changes to cleaning rules, harmonization logic, analytical models, or manuscript results.
 - Record decisions that change variable interpretation or comparability in `docs/decisions/`.
 - Never edit a raw export. Corrections must be recorded in a correction log and applied through code.
-- Treat generated outputs as disposable unless they have been deliberately promoted into a report or manuscript folder.
+- Treat generated outputs as regenerable. Share approved audit workbooks, report drafts, and manuscript drafts through the internal project workspace and link them from this README.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the working conventions.
 
