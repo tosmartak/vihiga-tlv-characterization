@@ -20,6 +20,7 @@
 | Exact GPS coordinates | Restricted by default |
 | Interim and processed datasets | Do not commit by default |
 | Generated audit workbooks, tables, and figures | Regenerate; selectively promote approved final assets |
+| Internal report and manuscript drafts | Store in the approved internal workspace and link from the repository README |
 | Credentials, API keys, tokens, passwords | Never commit |
 | Approved large non-sensitive files | Consider Git LFS only after review |
 
@@ -139,3 +140,7 @@ Code, data, reports, and manuscripts may require different licences and approval
 - code licence
 - citation file and DOI or repository handle
 - approved public documentation
+
+The Git repository should link to the approved publication dataset, report, and
+manuscripts when those materials become available. It does not need to duplicate
+the editable internal documents or the published data files.

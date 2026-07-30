@@ -72,10 +72,55 @@ Review `git status` and `git diff --cached` before every commit, especially when
 | Season-specific XLSForms | `instruments/xlsforms/` | Preserve exact deployed versions |
 | External select CSVs | `instruments/choice-lists/` | Extract from ZIP so text changes are visible |
 | Corrected audit script | `scripts/02-audit/` | Include dependencies and run instructions |
-| Corrected audit workbook | Keep outside Git initially | May contain record-level data and coordinates |
+| Corrected audit workbook | `outputs/audits/` locally; keep outside Git | Contains record-level audit information |
 | Study and decision notes | `docs/` | Use dated decision records |
 | Entry and provenance metadata | `metadata/entry-register/` and `metadata/provenance/` | Exclude restricted fields |
 | Raw seasonal exports | Approved research-data store or local `data/raw/` | Ignored by Git by default |
+
+## Placeholder files
+
+Git tracks files, not empty folders. `.gitkeep` is an ordinary empty file used by
+convention so an otherwise empty directory appears in the repository. Git does
+not give the filename any special behaviour.
+
+Delete a `.gitkeep` after a normal tracked file has been added to the same
+folder. Examples include:
+
+- delete `config/.gitkeep` after `config/audit.yml` exists
+- delete `scripts/02-audit/.gitkeep` after the audit scripts exist
+- delete `instruments/choice-lists/.gitkeep` after the CSV files are committed
+- delete `instruments/xlsforms/.gitkeep` after the XLSForms are committed
+
+Keep a `.gitkeep` in an intentionally empty directory whose real contents are
+ignored by Git, if retaining that visible folder is useful. The current
+`data/raw`, `data/interim`, `data/processed`, and `data/external` directories are
+examples. Their data files are ignored, so `.gitkeep` remains the only tracked
+file that preserves each subdirectory.
+
+## What `.gitattributes` does
+
+`.gitattributes` gives Git file-type-specific handling rules:
+
+- text files use consistent LF line endings in the repository, reducing noisy
+  differences between Windows and Linux
+- CSV, YAML, JSON, Markdown, Python, R, and similar files are treated as text
+- Excel, Word, PowerPoint, PDF, and ZIP files are treated as binary
+
+Keep this file. It does not store data, credentials, or project settings.
+
+## What belongs in `config/`
+
+`config/` contains non-sensitive settings used by scripts, such as:
+
+- project-relative input and output paths
+- season labels and form-version mappings
+- the reference XLSForm used for stage applicability
+- analysis parameters that the team intentionally wants to version
+
+The audit currently uses `config/audit.yml`. Do not place passwords, API tokens,
+or personal credentials in this folder. Machine-specific or sensitive
+configuration files should use a `.local.yml`, `.local.yaml`, or `.local.json`
+suffix because those patterns are ignored by Git.
 
 ## Repository settings
 
