@@ -1,20 +1,18 @@
 from __future__ import annotations
 
-import argparse
 import json
 import math
 import os
 import re
+import tempfile
+import warnings
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import yaml
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG = PROJECT_ROOT / "config" / "audit.yml"
 FILES: dict[str, Path] = {}
 XLSFORMS: dict[str, Path] = {}
 XLSFORM = Path()
@@ -32,34 +30,32 @@ STAGE_ORDER = [
 SEASON_ORDER: list[str] = []
 
 
-def _project_path(value: str | Path) -> Path:
-    path = Path(value)
-    return path if path.is_absolute() else PROJECT_ROOT / path
-
-
-def load_config(config_path: str | Path = DEFAULT_CONFIG) -> dict:
-    """Load project-relative input and output paths for the audit."""
+def configure_audit(
+    *,
+    season_exports: dict[str, str | Path],
+    xlsforms: dict[str, str | Path],
+    choice_lists_dir: str | Path,
+    reference_xlsform_season: str,
+    audit_json: str | Path,
+) -> None:
+    """Configure and validate the paths supplied by run_audit.py."""
     global FILES, XLSFORMS, XLSFORM, SELECT_DIR, OUT, SEASON_ORDER
 
-    config_path = Path(config_path)
-    if not config_path.is_absolute():
-        config_path = PROJECT_ROOT / config_path
-    with config_path.open("r", encoding="utf-8") as stream:
-        config = yaml.safe_load(stream)
-
-    FILES = {
-        season: _project_path(path)
-        for season, path in config["season_exports"].items()
-    }
-    XLSFORMS = {
-        season: _project_path(path)
-        for season, path in config["xlsforms"].items()
-    }
-    SELECT_DIR = _project_path(config["choice_lists_dir"])
-    OUT = _project_path(config["audit_json"])
+    FILES = {season: Path(path) for season, path in season_exports.items()}
+    XLSFORMS = {season: Path(path) for season, path in xlsforms.items()}
+    SELECT_DIR = Path(choice_lists_dir)
+    OUT = Path(audit_json)
     SEASON_ORDER = list(FILES)
-    reference_season = config.get("reference_xlsform_season", SEASON_ORDER[-1])
-    XLSFORM = XLSFORMS[reference_season]
+
+    if set(FILES) != set(XLSFORMS):
+        raise ValueError(
+            "The season export names and XLSForm season names must match exactly."
+        )
+    if reference_xlsform_season not in XLSFORMS:
+        raise ValueError(
+            f"Reference XLSForm season {reference_xlsform_season!r} is not configured."
+        )
+    XLSFORM = XLSFORMS[reference_xlsform_season]
 
     required_paths = {
         **{f"{season} export": path for season, path in FILES.items()},
@@ -70,9 +66,58 @@ def load_config(config_path: str | Path = DEFAULT_CONFIG) -> dict:
     if missing:
         joined = "\n  ".join(missing)
         raise FileNotFoundError(
-            "Audit inputs were not found. Check config/audit.yml:\n  " + joined
+            "Audit inputs were not found. Check the paths at the top of "
+            "scripts/02-audit/run_audit.py:\n  "
+            + joined
         )
-    return config
+
+
+def read_excel_quietly(path: Path, **kwargs):
+    """Read a workbook while suppressing only FormShare's missing-style warning."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r"Workbook contains no default style.*",
+            category=UserWarning,
+            module=r"openpyxl\.styles\.stylesheet",
+        )
+        return pd.read_excel(path, **kwargs)
+
+
+def excel_sheet_names_quietly(path: Path) -> list[str]:
+    """Return workbook sheet names without repeating harmless style warnings."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r"Workbook contains no default style.*",
+            category=UserWarning,
+            module=r"openpyxl\.styles\.stylesheet",
+        )
+        with pd.ExcelFile(path) as workbook:
+            return list(workbook.sheet_names)
+
+
+def write_json_safely(path: Path, payload: dict) -> None:
+    """Write validated JSON without leaving a partial file after interruption."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_handle = tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        prefix=f".{path.stem}_",
+        suffix=".json",
+        dir=path.parent,
+        delete=False,
+    )
+    temp_path = Path(temp_handle.name)
+    try:
+        with temp_handle:
+            json.dump(payload, temp_handle, ensure_ascii=False)
+        with temp_path.open("r", encoding="utf-8") as stream:
+            json.load(stream)
+        os.replace(temp_path, path)
+    except Exception:
+        temp_path.unlink(missing_ok=True)
+        raise
 
 
 def clean(v):
@@ -156,13 +201,26 @@ def robust_outliers(df, value_col, species_col="species"):
     return out
 
 
-def main(config_path: str | Path = DEFAULT_CONFIG):
-    load_config(config_path)
+def main(
+    *,
+    season_exports: dict[str, str | Path],
+    xlsforms: dict[str, str | Path],
+    choice_lists_dir: str | Path,
+    reference_xlsform_season: str,
+    audit_json: str | Path,
+) -> dict:
+    configure_audit(
+        season_exports=season_exports,
+        xlsforms=xlsforms,
+        choice_lists_dir=choice_lists_dir,
+        reference_xlsform_season=reference_xlsform_season,
+        audit_json=audit_json,
+    )
     varieties = pd.read_csv(SELECT_DIR / "crop_variety.csv")
     plots = pd.read_csv(SELECT_DIR / "plot.csv")
     reps = pd.read_csv(SELECT_DIR / "crop_variety_rep.csv")
-    choices = pd.read_excel(XLSFORM, sheet_name="choices").fillna("")
-    survey = pd.read_excel(XLSFORM, sheet_name="survey").fillna("")
+    choices = read_excel_quietly(XLSFORM, sheet_name="choices").fillna("")
+    survey = read_excel_quietly(XLSFORM, sheet_name="survey").fillna("")
 
     locations = plots["label"].astype(str).tolist()
     rep_values = reps["label"].astype(int).tolist()
@@ -224,12 +282,16 @@ def main(config_path: str | Path = DEFAULT_CONFIG):
     flags = []
 
     for season, path in FILES.items():
-        xls = pd.ExcelFile(path)
+        sheet_names = excel_sheet_names_quietly(path)
         # Preserve literal choice labels such as "None". Pandas' default NA
         # vocabulary otherwise converts that valid category to a missing value.
         books[season] = {
-            s: pd.read_excel(path, sheet_name=s, keep_default_na=False)
-            for s in xls.sheet_names
+            sheet: read_excel_quietly(
+                path,
+                sheet_name=sheet,
+                keep_default_na=False,
+            )
+            for sheet in sheet_names
         }
         mt = books[season]["maintable"].copy()
         mt["season"] = season
@@ -239,7 +301,7 @@ def main(config_path: str | Path = DEFAULT_CONFIG):
                 "season": season,
                 "file": path.name,
                 "main_records": len(mt),
-                "sheets": len(xls.sheet_names),
+                "sheets": len(sheet_names),
                 "submitted_min": clean(pd.to_datetime(mt["_submitted_date"], errors="coerce").min()),
                 "submitted_max": clean(pd.to_datetime(mt["_submitted_date"], errors="coerce").max()),
                 "xform_ids": ", ".join(sorted(mt["_xform_id_string"].dropna().astype(str).unique())),
@@ -1878,28 +1940,5 @@ def main(config_path: str | Path = DEFAULT_CONFIG):
             .reset_index()
         ),
     }
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(output, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps(summary, indent=2))
-    print("\nStage summary")
-    print(stage_summary.to_string(index=False))
-    print("\nGermination pattern summary")
-    print(germ_summary.to_string(index=False))
-    print("\nTop flag types")
-    if len(flags_df):
-        print(flags_df.groupby(["severity", "area", "issue"]).size().sort_values(ascending=False).head(30))
-    print("\nSchema comparison")
-    print(pd.DataFrame(schema_comparison).to_string(index=False))
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Generate the TLV completeness and integrity audit data."
-    )
-    parser.add_argument(
-        "--config",
-        default=str(DEFAULT_CONFIG),
-        help="Path to audit YAML configuration.",
-    )
-    args = parser.parse_args()
-    main(args.config)
+    write_json_safely(OUT, output)
+    return summary

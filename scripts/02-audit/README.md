@@ -26,26 +26,27 @@ From the repository root:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
 Place the three source exports, the deployed XLSForms, and the extracted external
-choice-list CSVs in the paths declared in `config/audit.yml`. Keep the exports
+choice-list CSVs in the project folders. The expected filenames are listed at
+the top of `run_audit.py`. If a filename changes, edit it there. Keep the exports
 unchanged and outside Git.
 
 ## Run
 
 ```powershell
-python .\scripts\02-audit\run_audit.py --config .\config\audit.yml
+python .\scripts\02-audit\run_audit.py
 ```
 
 The default outputs are:
 
 ```text
 data/interim/audit/audit_data.json
-outputs/audits/tlv_completeness_integrity_audit.xlsx
+outputs/audits/tlv_completeness_integrity_audit_compatibility.xlsx
 ```
 
 Both are generated and ignored by Git. Share the workbook through the approved
@@ -53,5 +54,17 @@ project workspace, not through GitHub, because it contains record-level audit
 information.
 
 When corrected exports are supplied, preserve the previous raw exports, update
-the paths in `config/audit.yml`, rerun the command, and record the output date,
-source checksums, and Git commit in the audit register.
+the filenames near the top of `run_audit.py` if necessary, rerun the command,
+and record the output date, source checksums, and Git commit in the audit
+register.
+
+It deliberately uses ordinary formatted ranges with one worksheet filter,
+instead of Excel tables, charts, conditional-formatting rules, or dropdown
+validations. All audit sheets and records remain present. This simpler file
+structure is intended to maximize compatibility with Microsoft Excel.
+
+The runner suppresses only the known harmless FormShare warning about a missing
+default workbook style. Other warnings and errors remain visible. The output is
+first written to a temporary file, checked as a valid XLSX package, reopened,
+and only then moved into the final output path. An interrupted or failed run
+therefore cannot overwrite the last valid audit workbook with a partial file.

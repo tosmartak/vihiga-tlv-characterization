@@ -77,7 +77,6 @@ The Season 1 XLSForm and the later-season form store selected traits at differen
 .
 ├── .github/                 # Issue and pull-request templates
 ├── config/
-│   └── audit.yml            # Non-sensitive project-relative audit settings
 ├── data/
 │   ├── raw/                 # Immutable source exports, ignored by Git
 │   ├── interim/             # Intermediate files, ignored by Git
@@ -129,7 +128,7 @@ The Season 1 XLSForm and the later-season form store selected traits at differen
 Run the current audit from the repository root with:
 
 ```powershell
-python .\scripts\02-audit\run_audit.py --config .\config\audit.yml
+python .\scripts\02-audit\run_audit.py
 ```
 
 See [Audit instructions](scripts/02-audit/README.md), [Study design](docs/study-design.md), [Data management](docs/data-management.md), and [Repository setup](docs/repository-setup.md) for operational detail.

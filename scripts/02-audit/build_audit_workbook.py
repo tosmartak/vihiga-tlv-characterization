@@ -1,23 +1,17 @@
 from __future__ import annotations
 
-import argparse
 import json
+import os
 import re
+import tempfile
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
-import yaml
-from openpyxl import Workbook
-from openpyxl.chart import BarChart, Reference
-from openpyxl.formatting.rule import CellIsRule, FormulaRule
+from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.worksheet.datavalidation import DataValidation
-from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils import get_column_letter
 
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG = PROJECT_ROOT / "config" / "audit.yml"
 
 COLORS = {
     "navy": "17324D",
@@ -39,19 +33,6 @@ COLORS = {
 }
 
 THIN_GREY = Side(style="thin", color=COLORS["border"])
-
-
-def project_path(value: str | Path) -> Path:
-    path = Path(value)
-    return path if path.is_absolute() else PROJECT_ROOT / path
-
-
-def load_config(config_path: str | Path) -> dict:
-    path = Path(config_path)
-    if not path.is_absolute():
-        path = PROJECT_ROOT / path
-    with path.open("r", encoding="utf-8") as stream:
-        return yaml.safe_load(stream)
 
 
 def display_header(key: str) -> str:
@@ -90,7 +71,8 @@ def safe_table_name(name: str) -> str:
     return cleaned[:240]
 
 
-def status_rules(ws, cell_range: str) -> None:
+def apply_status_style(cell) -> None:
+    """Apply a static status style without creating conditional-format XML."""
     styles = [
         ("Missing", COLORS["light_red"], COLORS["red"]),
         ("Mismatch", COLORS["light_red"], COLORS["red"]),
@@ -102,16 +84,15 @@ def status_rules(ws, cell_range: str) -> None:
         ("N/A", COLORS["light_grey"], COLORS["grey"]),
         ("Duplicate", COLORS["light_purple"], COLORS["purple"]),
     ]
-    first_cell = cell_range.split(":")[0]
+    text_value = str(cell.value or "")
     for text, fill, font in styles:
-        ws.conditional_formatting.add(
-            cell_range,
-            FormulaRule(
-                formula=[f'ISNUMBER(SEARCH("{text}",{first_cell}))'],
-                fill=PatternFill("solid", fgColor=fill),
-                font=Font(color=font, bold=text in {"Missing", "Mismatch", "High", "Review"}),
-            ),
-        )
+        if text.casefold() in text_value.casefold():
+            cell.fill = PatternFill("solid", fgColor=fill)
+            cell.font = Font(
+                color=font,
+                bold=text in {"Missing", "Mismatch", "High", "Review"},
+            )
+            break
 
 
 def write_data_sheet(
@@ -139,13 +120,14 @@ def write_data_sheet(
     ws = wb.create_sheet(name)
     ws.sheet_view.showGridLines = False
     last_col = get_column_letter(max(len(columns), 1))
-    ws.merge_cells(f"A1:{last_col}1")
+    title_last_col = get_column_letter(max(len(columns), 8))
+    ws.merge_cells(f"A1:{title_last_col}1")
     ws["A1"] = title
     ws["A1"].fill = PatternFill("solid", fgColor=COLORS["navy"])
     ws["A1"].font = Font(color=COLORS["white"], bold=True, size=15)
     ws["A1"].alignment = Alignment(vertical="center")
     ws.row_dimensions[1].height = 30
-    ws.merge_cells(f"A2:{last_col}2")
+    ws.merge_cells(f"A2:{title_last_col}2")
     ws["A2"] = note
     ws["A2"].fill = PatternFill("solid", fgColor=COLORS["light_blue"])
     ws["A2"].font = Font(color=COLORS["navy"], italic=True, size=10)
@@ -176,20 +158,10 @@ def write_data_sheet(
                     cell.number_format = "#,##0.00"
                 if key in editable_keys:
                     cell.fill = PatternFill("solid", fgColor=COLORS["light_orange"])
+                if key in status_keys:
+                    apply_status_style(cell)
 
         end_row = header_row + len(rows)
-        table = Table(
-            displayName=safe_table_name(name + "_Table"),
-            ref=f"A{header_row}:{last_col}{end_row}",
-        )
-        table.tableStyleInfo = TableStyleInfo(
-            name="TableStyleMedium2",
-            showFirstColumn=False,
-            showLastColumn=False,
-            showRowStripes=True,
-            showColumnStripes=False,
-        )
-        ws.add_table(table)
     else:
         end_row = header_row + 1
         ws.cell(end_row, 1, "No records")
@@ -225,8 +197,6 @@ def write_data_sheet(
             )
             width = min(max(max(map(len, sampled)) + 2, 11), 30)
         ws.column_dimensions[letter].width = width
-        if key in status_keys and rows:
-            status_rules(ws, f"{letter}{header_row + 1}:{letter}{end_row}")
 
     ws.freeze_panes = "E5" if len(columns) >= 4 else "A5"
     ws.auto_filter.ref = f"A{header_row}:{last_col}{end_row}"
@@ -370,59 +340,90 @@ def build_dashboard(wb: Workbook, data: dict) -> None:
         ws.cell(row_index, 3, item["observed"])
         ws.cell(row_index, 4, item["missing"])
 
-    chart = BarChart()
-    chart.type = "bar"
-    chart.style = 10
-    chart.title = "Expected, observed and missing stage records"
-    chart.height = 11
-    chart.width = 18
-    chart.add_data(
-        Reference(ws, min_col=2, max_col=4, min_row=start, max_row=start + len(stage_rows)),
-        titles_from_data=True,
-    )
-    chart.set_categories(
-        Reference(ws, min_col=1, min_row=start + 1, max_row=start + len(stage_rows))
-    )
-    ws.add_chart(chart, "F13")
     ws.column_dimensions["A"].width = 30
     for letter in ("B", "C", "D"):
         ws.column_dimensions[letter].width = 13
     ws.freeze_panes = "A4"
 
 
-def add_back_entry_validations(ws, columns: list[str], end_row: int) -> None:
-    validations = {
-        "paper_record_status": [
-            "To check",
-            "Paper record found",
-            "No paper record",
-            "Not applicable",
-        ],
-        "field_team_outcome": [
-            "Back-enter",
-            "Crop failed",
-            "Stage not reached",
-            "Not planted",
-            "Record unavailable",
-            "Other",
-        ],
-        "data_entry_completed": ["No", "Yes", "Not applicable"],
-    }
-    for key, values in validations.items():
-        col = get_column_letter(columns.index(key) + 1)
-        validation = DataValidation(
-            type="list",
-            formula1='"' + ",".join(values) + '"',
-            allow_blank=True,
-        )
-        ws.add_data_validation(validation)
-        validation.add(f"{col}5:{col}{end_row}")
+def validate_workbook(path: Path, expected_sheets: list[str]) -> None:
+    """Check the generated XLSX package before exposing it as the final output."""
+    if not path.exists() or path.stat().st_size == 0:
+        raise RuntimeError("The generated audit workbook is empty.")
+
+    with zipfile.ZipFile(path) as archive:
+        bad_part = archive.testzip()
+        if bad_part is not None:
+            raise RuntimeError(f"The generated XLSX contains a damaged part: {bad_part}")
+        advanced_parts = [
+            name
+            for name in archive.namelist()
+            if name.startswith(("xl/tables/", "xl/charts/", "xl/drawings/"))
+        ]
+        if advanced_parts:
+            raise RuntimeError(
+                "The compatibility workbook unexpectedly contains advanced "
+                "Excel objects."
+            )
+        required_parts = {"[Content_Types].xml", "xl/workbook.xml"}
+        missing_parts = required_parts.difference(archive.namelist())
+        if missing_parts:
+            raise RuntimeError(
+                "The generated XLSX is incomplete: " + ", ".join(sorted(missing_parts))
+            )
+
+    check = load_workbook(path, read_only=False, data_only=False)
+    try:
+        if check.sheetnames != expected_sheets:
+            raise RuntimeError(
+                "Workbook validation found an unexpected worksheet list."
+            )
+        if check["Read_Me"]["A1"].value is None:
+            raise RuntimeError("Workbook validation found an incomplete Read_Me sheet.")
+        if check["Dashboard"]["A1"].value is None:
+            raise RuntimeError("Workbook validation found an incomplete Dashboard sheet.")
+        for sheet in check.worksheets:
+            if (
+                sheet.tables
+                or sheet._charts
+                or sheet.data_validations.count
+                or len(sheet.conditional_formatting)
+            ):
+                raise RuntimeError(
+                    "The compatibility workbook contains an unexpected "
+                    f"advanced object on '{sheet.title}'."
+                )
+    finally:
+        check.close()
 
 
-def main(config_path: str | Path = DEFAULT_CONFIG) -> Path:
-    config = load_config(config_path)
-    json_path = project_path(config["audit_json"])
-    output_path = project_path(config["audit_workbook"])
+def save_workbook_safely(
+    workbook: Workbook,
+    output_path: Path,
+    expected_sheets: list[str],
+) -> None:
+    """Save, validate, then atomically replace the final workbook."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    temp_handle = tempfile.NamedTemporaryFile(
+        prefix=f".{output_path.stem}_",
+        suffix=".xlsx",
+        dir=output_path.parent,
+        delete=False,
+    )
+    temp_path = Path(temp_handle.name)
+    temp_handle.close()
+    try:
+        workbook.save(temp_path)
+        validate_workbook(temp_path, expected_sheets)
+        os.replace(temp_path, output_path)
+    except Exception:
+        temp_path.unlink(missing_ok=True)
+        raise
+
+
+def main(json_path: str | Path, output_path: str | Path) -> Path:
+    json_path = Path(json_path)
+    output_path = Path(output_path)
     with json_path.open("r", encoding="utf-8") as stream:
         data = json.load(stream)
 
@@ -755,32 +756,13 @@ def main(config_path: str | Path = DEFAULT_CONFIG) -> Path:
             date_keys=date_keys,
             editable_keys=editable_keys,
         )
-        if name == "Back_Entry_List" and rows:
-            add_back_entry_validations(ws, used_columns, end_row)
         if name == "Stage_Completeness" and rows:
             completion_col = get_column_letter(used_columns.index("completion_rate") + 1)
-            ws.conditional_formatting.add(
-                f"{completion_col}5:{completion_col}{end_row}",
-                CellIsRule(
-                    operator="lessThan",
-                    formula=["0.8"],
-                    fill=PatternFill("solid", fgColor=COLORS["light_red"]),
-                ),
-            )
+            for row_index in range(5, end_row + 1):
+                cell = ws[f"{completion_col}{row_index}"]
+                if isinstance(cell.value, (int, float)) and cell.value < 0.8:
+                    cell.fill = PatternFill("solid", fgColor=COLORS["light_red"])
 
-    wb._sheets.insert(1, wb._sheets.pop(wb._sheets.index(wb["Dashboard"])))
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    wb.save(output_path)
-    print(json.dumps({"audit_workbook": str(output_path)}, indent=2))
+    expected_sheets = list(wb.sheetnames)
+    save_workbook_safely(wb, output_path, expected_sheets)
     return output_path
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build the formatted TLV audit workbook.")
-    parser.add_argument(
-        "--config",
-        default=str(DEFAULT_CONFIG),
-        help="Path to audit YAML configuration.",
-    )
-    args = parser.parse_args()
-    main(args.config)

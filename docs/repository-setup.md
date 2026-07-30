@@ -86,7 +86,6 @@ not give the filename any special behaviour.
 Delete a `.gitkeep` after a normal tracked file has been added to the same
 folder. Examples include:
 
-- delete `config/.gitkeep` after `config/audit.yml` exists
 - delete `scripts/02-audit/.gitkeep` after the audit scripts exist
 - delete `instruments/choice-lists/.gitkeep` after the CSV files are committed
 - delete `instruments/xlsforms/.gitkeep` after the XLSForms are committed
@@ -116,11 +115,6 @@ Keep this file. It does not store data, credentials, or project settings.
 - season labels and form-version mappings
 - the reference XLSForm used for stage applicability
 - analysis parameters that the team intentionally wants to version
-
-The audit currently uses `config/audit.yml`. Do not place passwords, API tokens,
-or personal credentials in this folder. Machine-specific or sensitive
-configuration files should use a `.local.yml`, `.local.yaml`, or `.local.json`
-suffix because those patterns are ignored by Git.
 
 ## Repository settings
 

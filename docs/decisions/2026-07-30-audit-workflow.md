@@ -8,7 +8,7 @@ The preliminary completeness and integrity audit is a reproducible code workflow
 under `scripts/02-audit/`. The complete audit is run with:
 
 ```powershell
-python .\scripts\02-audit\run_audit.py --config .\config\audit.yml
+python .\scripts\02-audit\run_audit.py
 ```
 
 The workflow reads immutable seasonal exports, the exact deployed XLSForms, and
