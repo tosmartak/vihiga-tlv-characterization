@@ -1,0 +1,69 @@
+# Research data: ignored unless an approved release process says otherwise
+/data/raw/**
+/data/interim/**
+/data/processed/**
+/data/external/**
+!/data/raw/.gitkeep
+!/data/interim/.gitkeep
+!/data/processed/.gitkeep
+!/data/external/.gitkeep
+
+# Regenerable pipeline outputs
+/outputs/**
+!/outputs/.gitkeep
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+credentials.*
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# R
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+renv/library/
+renv/staging/
+
+# Quarto, Jupyter, and documentation build files
+.quarto/
+_freeze/
+_site/
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# IDE and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Microsoft Office temporary files
+~$*.xlsx
+~$*.xls
+~$*.docx
+~$*.pptx
+
+# Temporary and inspection artifacts
+*.tmp
+*.temp
+*.bak
+*.inspect.ndjson
+
