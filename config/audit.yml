@@ -1,14 +1,14 @@
 # All paths are relative to the repository root unless an absolute path is used.
 
 season_exports:
-  Season 1: data/raw/season-1/vihiga_tlv_characterization_s1_12122024.xlsx
-  Season 2: data/raw/season-2/vihiga_tlv_characterization_s2_12052025.xlsx
-  Season 3: data/raw/season-3/vihiga_tlv_characterization_s3_24102025.xlsx
+  Season 1: data/raw/vihiga_tlv_characterization_s1_12122024.xlsx
+  Season 2: data/raw/vihiga_tlv_characterization_s2_12052025.xlsx
+  Season 3: data/raw/vihiga_tlv_characterization_s3_24102025.xlsx
 
 xlsforms:
   Season 1: instruments/xlsforms/vihiga_tlv_characterization_s1_12122024.xlsx
-  Season 2: instruments/xlsforms/vihiga_tlv_characterization_s2_s3.xlsx
-  Season 3: instruments/xlsforms/vihiga_tlv_characterization_s2_s3.xlsx
+  Season 2: instruments/xlsforms/vihiga_tlv_characterization_s2_12052025.xlsx
+  Season 3: instruments/xlsforms/vihiga_tlv_characterization_s3_24102025.xlsx
 
 # The later form contains the definitive species-to-stage applicability filters.
 reference_xlsform_season: Season 3
