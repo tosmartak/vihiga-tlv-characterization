@@ -30,6 +30,17 @@ XLSFORMS = {
 
 CHOICE_LISTS_DIR = PROJECT_ROOT / "instruments/choice-lists"
 REFERENCE_XLSFORM_SEASON = "Season 3"
+
+# Germination occurs before field transplanting. "entry" means one logical
+# germination series per season × species × entry, regardless of the location
+# and replicate recorded on the submission. Use "entry-location" only for a
+# season confirmed to have separate germination batches for each location.
+GERMINATION_SCOPE_BY_SEASON = {
+    "Season 1": "entry",
+    "Season 2": "entry",
+    "Season 3": "entry",
+}
+
 AUDIT_JSON = PROJECT_ROOT / "data/interim/audit/audit_data.json"
 AUDIT_WORKBOOK = (
     PROJECT_ROOT
@@ -45,6 +56,7 @@ def main() -> None:
         choice_lists_dir=CHOICE_LISTS_DIR,
         reference_xlsform_season=REFERENCE_XLSFORM_SEASON,
         audit_json=AUDIT_JSON,
+        germination_scope_by_season=GERMINATION_SCOPE_BY_SEASON,
     )
     workbook_path = build_workbook(AUDIT_JSON, AUDIT_WORKBOOK)
     print(

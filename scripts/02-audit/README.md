@@ -4,14 +4,14 @@ This folder contains the reproducible audit used before substantive TLV analysis
 
 ## What it checks
 
-- the complete expected season-stage grid
+- the complete expected logical stage grid
 - missing, duplicate, and unexpected submissions
 - species, entry, location, replicate, season, and stage completeness
 - season-specific XLSForm structures
 - required fields and structural non-applicability
 - repeat counts and repeat positions
 - calculated means against raw repeat values
-- cumulative germination patterns
+- entry-level germination coverage, logical duplicates, and cumulative patterns
 - cross-stage chronology
 - robust statistical review candidates
 - unresolved unit and trait-definition questions
@@ -19,6 +19,18 @@ This folder contains the reproducible audit used before substantive TLV analysis
 The rules preserve the confirmed Season 1 versus Seasons 2 and 3 form differences.
 The literal response `None` for African nightshade fruit curvature is retained as
 a valid observed category.
+
+Germination is handled separately from post-transplant field stages. Its scope is
+set near the top of `run_audit.py`. The default `entry` setting expects one series
+per season × species × entry, regardless of the location or replicate attached to
+the submission. Repeated identical submissions are reported as logical duplicates;
+different series within one configured unit remain unresolved until the team
+confirms whether they represent separate germination batches.
+
+Confirmed study semantics are also built into the audit: pod widths and pumpkin
+seed dimensions are centimetres, and African nightshade plant branching is a
+branch count. These decisions affect clean-data naming, not the preserved raw
+export values.
 
 ## Setup
 

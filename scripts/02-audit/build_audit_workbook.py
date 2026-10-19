@@ -75,6 +75,8 @@ def apply_status_style(cell) -> None:
     """Apply a static status style without creating conditional-format XML."""
     styles = [
         ("Missing", COLORS["light_red"], COLORS["red"]),
+        ("No submission", COLORS["light_red"], COLORS["red"]),
+        ("Conflicting", COLORS["light_red"], COLORS["red"]),
         ("Mismatch", COLORS["light_red"], COLORS["red"]),
         ("Review", COLORS["light_orange"], COLORS["orange"]),
         ("High", COLORS["light_red"], COLORS["red"]),
@@ -207,7 +209,7 @@ def build_read_me(wb: Workbook, data: dict) -> None:
     ws = wb.create_sheet("Read_Me")
     ws.sheet_view.showGridLines = False
     ws.merge_cells("A1:H2")
-    ws["A1"] = "TLV Characterization: Corrected Completeness and Integrity Audit"
+    ws["A1"] = "TLV Characterization: Completeness and Integrity Audit"
     ws["A1"].fill = PatternFill("solid", fgColor=COLORS["navy"])
     ws["A1"].font = Font(color=COLORS["white"], bold=True, size=18)
     ws["A1"].alignment = Alignment(vertical="center")
@@ -295,9 +297,9 @@ def build_dashboard(wb: Workbook, data: dict) -> None:
 
     summary = data["summary"]
     cards = [
-        ("Expected records", summary["expected_records"], COLORS["light_blue"]),
-        ("Observed records", summary["observed_records"], COLORS["light_green"]),
-        ("Missing records", summary["missing_records"], COLORS["light_red"]),
+        ("Expected logical records", summary["expected_records"], COLORS["light_blue"]),
+        ("Observed logical records", summary["observed_records"], COLORS["light_green"]),
+        ("Missing logical records", summary["missing_records"], COLORS["light_red"]),
         ("Overall completion", summary["completion_rate"], COLORS["light_orange"]),
         ("Germination missing", summary["germination_missing"], COLORS["light_red"]),
         (
@@ -305,7 +307,11 @@ def build_dashboard(wb: Workbook, data: dict) -> None:
             summary["non_germination_missing"],
             COLORS["light_orange"],
         ),
-        ("Within-season duplicates", summary["duplicate_records"], COLORS["light_purple"]),
+        (
+            "Extra germination submissions",
+            summary["germination_extra_submissions"],
+            COLORS["light_purple"],
+        ),
         ("Integrity flags", summary["integrity_flags"], COLORS["light_orange"]),
     ]
     positions = [(5, 1), (5, 4), (5, 7), (5, 10), (9, 1), (9, 4), (9, 7), (9, 10)]
@@ -450,7 +456,7 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
             "Stage completeness by season",
             "Expected counts reflect XLSForm stage applicability.",
             "stage_summary",
-            ["season", "stage", "expected", "observed", "missing", "duplicates", "completion_rate"],
+            ["season", "stage", "expected", "observed", "missing", "extra_submissions", "completion_rate"],
             [],
             ["completion_rate"],
             [],
@@ -471,8 +477,8 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
         ),
         (
             "Missingness_Matrix",
-            "Compact missingness matrix",
-            "One row per species × entry × location × replicate across all season-stage cells.",
+            "Post-transplant missingness matrix",
+            "One row per field experimental unit. Germination is audited separately at its pre-transplant unit.",
             "missingness_matrix",
             None,
             None,
@@ -488,6 +494,7 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
             "expected_grid",
             [
                 "season_stage_id",
+                "audit_unit",
                 "season",
                 "location",
                 "species",
@@ -495,6 +502,7 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
                 "replicate",
                 "stage",
                 "observed_count",
+                "extra_submissions",
                 "status",
                 "back_entry_priority",
                 "priority_reason",
@@ -508,7 +516,7 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
         (
             "Back_Entry_List",
             "Prioritized paper-record back-entry list",
-            "P1 covers non-germination gaps. P2 covers the larger germination backlog. Orange columns are editable.",
+            "P1 covers post-transplant gaps. P2 contains one row per missing logical germination unit. Orange columns are editable.",
             "back_entry",
             [
                 "back_entry_priority",
@@ -587,6 +595,34 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
             [],
         ),
         (
+            "Germination_Coverage",
+            "Entry-level germination coverage and duplicate review",
+            "Coverage is assessed at the configured pre-transplant unit. Distinct repeated series are not collapsed automatically.",
+            "germination_coverage",
+            [
+                "germination_unit_id",
+                "season",
+                "location_scope",
+                "species",
+                "entry",
+                "audit_unit",
+                "coverage_status",
+                "submission_count",
+                "extra_submissions",
+                "duplicate_status",
+                "survey_ids",
+                "recorded_locations",
+                "recorded_replicates",
+                "sowing_dates",
+                "recommended_action",
+            ],
+            ["coverage_status", "duplicate_status"],
+            [],
+            [],
+            [],
+            [],
+        ),
+        (
             "Germination_Diagnosis",
             "Cumulative germination sequence diagnosis",
             "Tests each observed series against the confirmed cumulative interpretation.",
@@ -656,8 +692,8 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
         ),
         (
             "Unit_Semantics",
-            "Units and trait definitions requiring confirmation",
-            "Do not convert or rename these variables until the intended unit or construct is confirmed.",
+            "Confirmed units and trait definitions",
+            "The team-confirmed interpretation guides clean-data naming while raw exports remain unchanged.",
             "unit_semantics",
             None,
             ["crosscheck_result"],

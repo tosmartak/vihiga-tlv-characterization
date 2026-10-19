@@ -18,6 +18,7 @@ XLSFORMS: dict[str, Path] = {}
 XLSFORM = Path()
 SELECT_DIR = Path()
 OUT = Path()
+GERMINATION_SCOPE_BY_SEASON: dict[str, str] = {}
 
 STAGE_ORDER = [
     "Germination",
@@ -37,15 +38,18 @@ def configure_audit(
     choice_lists_dir: str | Path,
     reference_xlsform_season: str,
     audit_json: str | Path,
+    germination_scope_by_season: dict[str, str],
 ) -> None:
     """Configure and validate the paths supplied by run_audit.py."""
     global FILES, XLSFORMS, XLSFORM, SELECT_DIR, OUT, SEASON_ORDER
+    global GERMINATION_SCOPE_BY_SEASON
 
     FILES = {season: Path(path) for season, path in season_exports.items()}
     XLSFORMS = {season: Path(path) for season, path in xlsforms.items()}
     SELECT_DIR = Path(choice_lists_dir)
     OUT = Path(audit_json)
     SEASON_ORDER = list(FILES)
+    GERMINATION_SCOPE_BY_SEASON = dict(germination_scope_by_season)
 
     if set(FILES) != set(XLSFORMS):
         raise ValueError(
@@ -54,6 +58,20 @@ def configure_audit(
     if reference_xlsform_season not in XLSFORMS:
         raise ValueError(
             f"Reference XLSForm season {reference_xlsform_season!r} is not configured."
+        )
+    if set(GERMINATION_SCOPE_BY_SEASON) != set(FILES):
+        raise ValueError(
+            "The germination-scope seasons must match the configured exports."
+        )
+    invalid_scopes = {
+        season: scope
+        for season, scope in GERMINATION_SCOPE_BY_SEASON.items()
+        if scope not in {"entry", "entry-location"}
+    }
+    if invalid_scopes:
+        raise ValueError(
+            "Germination scope must be 'entry' or 'entry-location': "
+            f"{invalid_scopes}"
         )
     XLSFORM = XLSFORMS[reference_xlsform_season]
 
@@ -121,6 +139,10 @@ def write_json_safely(path: Path, payload: dict) -> None:
 
 
 def clean(v):
+    if isinstance(v, (list, tuple)):
+        return [clean(value) for value in v]
+    if isinstance(v, dict):
+        return {str(key): clean(value) for key, value in v.items()}
     if pd.isna(v):
         return None
     if isinstance(v, pd.Timestamp):
@@ -208,6 +230,7 @@ def main(
     choice_lists_dir: str | Path,
     reference_xlsform_season: str,
     audit_json: str | Path,
+    germination_scope_by_season: dict[str, str],
 ) -> dict:
     configure_audit(
         season_exports=season_exports,
@@ -215,6 +238,7 @@ def main(
         choice_lists_dir=choice_lists_dir,
         reference_xlsform_season=reference_xlsform_season,
         audit_json=audit_json,
+        germination_scope_by_season=germination_scope_by_season,
     )
     varieties = pd.read_csv(SELECT_DIR / "crop_variety.csv")
     plots = pd.read_csv(SELECT_DIR / "plot.csv")
@@ -245,34 +269,64 @@ def main(
 
     expected_rows = []
     for season in SEASON_ORDER:
+        germination_scope = GERMINATION_SCOPE_BY_SEASON[season]
         for _, er in entry_rows.iterrows():
-            for loc in locations:
-                for rep in rep_values:
-                    for stage in applicable[er["species"]]:
+            species = er["species"]
+            entry = er["entry"]
+            for stage in applicable[species]:
+                if stage == "Germination":
+                    germination_locations = (
+                        locations if germination_scope == "entry-location" else [""]
+                    )
+                    for location in germination_locations:
                         expected_rows.append(
                             {
                                 "season": season,
-                                "location": loc,
-                                "species": er["species"],
-                                "entry": er["entry"],
-                                "replicate": rep,
+                                "location": location,
+                                "species": species,
+                                "entry": entry,
+                                "replicate": "",
                                 "stage": stage,
+                                "audit_unit": (
+                                    "Season × location × species × entry"
+                                    if germination_scope == "entry-location"
+                                    else "Season × species × entry"
+                                ),
                             }
                         )
+                    continue
+
+                for location in locations:
+                    for replicate in rep_values:
+                        expected_rows.append(
+                            {
+                                "season": season,
+                                "location": location,
+                                "species": species,
+                                "entry": entry,
+                                "replicate": replicate,
+                                "stage": stage,
+                                "audit_unit": (
+                                    "Season × location × species × entry × replicate"
+                                ),
+                            }
+                        )
+
     expected = pd.DataFrame(expected_rows)
-    expected["season_stage_id"] = (
-        expected["season"]
-        + "|"
-        + expected["location"]
-        + "|"
-        + expected["species"]
-        + "|"
-        + expected["entry"]
-        + "|rep"
-        + expected["replicate"].astype(str)
-        + "|"
-        + expected["stage"]
-    )
+
+    def expected_stage_id(row) -> str:
+        if row["stage"] == "Germination":
+            parts = [row["season"], "Germination"]
+            if row["location"]:
+                parts.append(row["location"])
+            parts.extend([row["species"], row["entry"]])
+            return "|".join(parts)
+        return (
+            f"{row['season']}|{row['location']}|{row['species']}|{row['entry']}|"
+            f"rep{row['replicate']}|{row['stage']}"
+        )
+
+    expected["season_stage_id"] = expected.apply(expected_stage_id, axis=1)
 
     books = {}
     observed_frames = []
@@ -340,8 +394,13 @@ def main(
             "crop_variety_rep": "replicate",
         }
     )
-    obs_counts = (
-        observed_key.groupby(
+    observed_key["replicate"] = pd.to_numeric(
+        observed_key["replicate"], errors="coerce"
+    ).astype("Int64")
+
+    post_observed = observed_key.loc[observed_key["stage"].ne("Germination")]
+    post_counts = (
+        post_observed.groupby(
             ["season", "location", "species", "entry", "replicate", "stage"],
             dropna=False,
         )
@@ -349,6 +408,41 @@ def main(
         .rename("observed_count")
         .reset_index()
     )
+
+    germination_counts = []
+    germination_observed = observed_key.loc[observed_key["stage"].eq("Germination")]
+    for season in SEASON_ORDER:
+        season_rows = germination_observed.loc[
+            germination_observed["season"].eq(season)
+        ]
+        scope = GERMINATION_SCOPE_BY_SEASON[season]
+        group_columns = ["season", "species", "entry", "stage"]
+        if scope == "entry-location":
+            group_columns.insert(1, "location")
+        counts = (
+            season_rows.groupby(group_columns, dropna=False)
+            .size()
+            .rename("observed_count")
+            .reset_index()
+        )
+        if scope == "entry":
+            counts["location"] = ""
+        counts["replicate"] = ""
+        germination_counts.append(
+            counts[
+                [
+                    "season",
+                    "location",
+                    "species",
+                    "entry",
+                    "replicate",
+                    "stage",
+                    "observed_count",
+                ]
+            ]
+        )
+
+    obs_counts = pd.concat([post_counts, *germination_counts], ignore_index=True)
     grid = expected.merge(
         obs_counts,
         on=["season", "location", "species", "entry", "replicate", "stage"],
@@ -356,11 +450,15 @@ def main(
     )
     grid["observed_count"] = grid["observed_count"].fillna(0).astype(int)
     grid["status"] = np.select(
-        [grid["observed_count"].eq(0), grid["observed_count"].eq(1)],
+        [
+            grid["observed_count"].eq(0),
+            grid["stage"].eq("Germination") | grid["observed_count"].eq(1),
+        ],
         ["Missing", "Observed"],
         default="Duplicate",
     )
     grid["observed"] = grid["observed_count"].gt(0)
+    grid["extra_submissions"] = (grid["observed_count"] - 1).clip(lower=0)
     grid["back_entry_priority"] = np.where(
         grid["status"].ne("Missing"),
         "",
@@ -371,7 +469,7 @@ def main(
         "",
         np.where(
             grid["stage"].eq("Germination"),
-            "Missing germination record; large backlog but essential for establishment analysis",
+            "No germination series found for this entry-level germination unit",
             "Missing non-germination stage; closes a catalogue and cross-stage gap",
         ),
     )
@@ -384,14 +482,29 @@ def main(
     )
     unexpected = []
     for _, r in observed_key.iterrows():
-        k = (
-            r["season"],
-            r["location"],
-            r["species"],
-            r["entry"],
-            int(r["replicate"]),
-            r["stage"],
-        )
+        if r["stage"] == "Germination":
+            location = (
+                r["location"]
+                if GERMINATION_SCOPE_BY_SEASON[r["season"]] == "entry-location"
+                else ""
+            )
+            k = (
+                r["season"],
+                location,
+                r["species"],
+                r["entry"],
+                "",
+                r["stage"],
+            )
+        else:
+            k = (
+                r["season"],
+                r["location"],
+                r["species"],
+                r["entry"],
+                int(r["replicate"]),
+                r["stage"],
+            )
         if k not in expected_keys:
             unexpected.append(
                 {
@@ -412,7 +525,7 @@ def main(
             expected=("status", "size"),
             observed=("observed", "sum"),
             missing=("status", lambda x: (x == "Missing").sum()),
-            duplicates=("status", lambda x: (x == "Duplicate").sum()),
+            extra_submissions=("extra_submissions", "sum"),
         )
         .reset_index()
     )
@@ -440,11 +553,15 @@ def main(
         species_summary["observed"] / species_summary["expected"]
     )
 
-    # One row per location × species × entry × replicate, with all 18 season-stage cells.
-    base_units = expected[["location", "species", "entry", "replicate"]].drop_duplicates()
+    # One row per field experimental unit. Germination has a separate coverage
+    # table because it is recorded before transplanting and is not a bed-level stage.
+    field_expected = expected.loc[expected["stage"].ne("Germination")]
+    base_units = field_expected[
+        ["location", "species", "entry", "replicate"]
+    ].drop_duplicates()
     matrix = base_units.copy()
     for season in SEASON_ORDER:
-        for stage in STAGE_ORDER:
+        for stage in [x for x in STAGE_ORDER if x != "Germination"]:
             col = f"{season.replace('Season ', 'S')}_{stage.replace(' ', '_')}"
             subset = grid.loc[
                 grid["season"].eq(season) & grid["stage"].eq(stage),
@@ -1243,6 +1360,7 @@ def main(
                     "final_value": clean(final_v),
                     "max_value": clean(max_v),
                     "sum_values": clean(sum_v),
+                    "daily_values": [clean(value) for value in vals],
                     "exported_pct": clean(exported_pct),
                     "recomputed_max_pct": clean(calc_pct),
                     "pattern": classification,
@@ -1332,6 +1450,106 @@ def main(
         if len(germ_df)
         else pd.DataFrame(columns=["season", "pattern", "records"])
     )
+
+    def germination_signature(row) -> tuple:
+        return (
+            str(row.get("sowing_date")),
+            str(row.get("seeds_planted")),
+            str(row.get("days_to_first")),
+            str(row.get("days_to_last")),
+            tuple(row.get("daily_values") or []),
+            str(row.get("exported_pct")),
+        )
+
+    germination_coverage = []
+    conflicting_germination_units = []
+    expected_germination = expected.loc[expected["stage"].eq("Germination")]
+    for _, expected_row in expected_germination.iterrows():
+        matches = germ_df.loc[
+            germ_df["season"].eq(expected_row["season"])
+            & germ_df["species"].eq(expected_row["species"])
+            & germ_df["entry"].eq(expected_row["entry"])
+        ].copy()
+        if expected_row["location"]:
+            matches = matches.loc[matches["location"].eq(expected_row["location"])]
+
+        submissions = len(matches)
+        if submissions == 0:
+            duplicate_status = "No submission"
+            action = "Locate or enter one germination series for this logical unit."
+        elif submissions == 1:
+            duplicate_status = "Single submission"
+            action = "No duplicate action required."
+        else:
+            signatures = {
+                germination_signature(row)
+                for row in matches.to_dict("records")
+            }
+            if len(signatures) == 1:
+                duplicate_status = "Exact logical duplicates"
+                action = (
+                    "Retain one canonical record in the analysis dataset and document "
+                    "the excluded duplicate survey IDs."
+                )
+            else:
+                duplicate_status = "Conflicting distinct series"
+                action = (
+                    "Do not collapse automatically. Confirm whether these represent "
+                    "separate germination batches or identify the canonical series."
+                )
+                conflicting_germination_units.append(expected_row.to_dict())
+
+        germination_coverage.append(
+            {
+                "germination_unit_id": expected_row["season_stage_id"],
+                "season": expected_row["season"],
+                "location_scope": expected_row["location"],
+                "species": expected_row["species"],
+                "entry": expected_row["entry"],
+                "audit_unit": expected_row["audit_unit"],
+                "coverage_status": "Observed" if submissions else "Missing",
+                "submission_count": submissions,
+                "extra_submissions": max(submissions - 1, 0),
+                "duplicate_status": duplicate_status,
+                "survey_ids": "; ".join(matches["survey_id"].astype(str)),
+                "recorded_locations": "; ".join(
+                    sorted(set(matches["location"].astype(str)))
+                ),
+                "recorded_replicates": "; ".join(
+                    sorted(set(matches["replicate"].astype(str)))
+                ),
+                "sowing_dates": "; ".join(
+                    sorted(set(matches["sowing_date"].astype(str)))
+                ),
+                "recommended_action": action,
+            }
+        )
+
+    if conflicting_germination_units:
+        conflict_counts = Counter(
+            row["season"] for row in conflicting_germination_units
+        )
+        detail = "; ".join(
+            f"{season}: {count}" for season, count in conflict_counts.items()
+        )
+        add_flag(
+            flags,
+            season="; ".join(conflict_counts),
+            survey_id="",
+            location="",
+            species="Multiple",
+            entry="",
+            replicate=None,
+            stage="Germination",
+            area="Germination unit",
+            issue="Multiple distinct germination series occur within the configured logical unit",
+            severity="High",
+            detail=f"Conflicting season-entry units: {detail}.",
+            action=(
+                "Confirm the season-specific germination batch structure before "
+                "selecting or aggregating a series."
+            ),
+        )
 
     # Chronology at seasonal experimental-unit level.
     date_rows = {}
@@ -1546,8 +1764,8 @@ def main(
             )
         row["interpretation"] = row["crosscheck_result"]
 
-    # Dataset-level unit and semantic checks that cannot be resolved from the
-    # digital values alone.
+    # Confirmed study semantics. The XLSForm labels are retained as source
+    # metadata, while the clean dataset will use the confirmed analytical names.
     unit_semantics = []
     pod_parts = []
     for season, book in books.items():
@@ -1566,9 +1784,9 @@ def main(
                     "minimum": float(vals.min()),
                     "median": float(vals.median()),
                     "maximum": float(vals.max()),
-                    "crosscheck_result": "Unit requires confirmation",
-                    "reason": "Values are predominantly around 0.3–2.8, which is more consistent with centimetres than millimetres for the recorded pods.",
-                    "required_decision": "Confirm whether field measurements were recorded in cm. If yes, multiply by 10 for harmonised mm values and retain the raw values unchanged.",
+                    "crosscheck_result": "Confirmed: centimetres",
+                    "reason": "The field team confirmed that all pod-width measurements were taken in centimetres; the XLSForm mm label is incorrect.",
+                    "required_decision": "Keep raw values unchanged and use a cm-labelled variable in the clean dataset. Convert into a separate mm field only if required.",
                 }
             )
     seed_specs = {
@@ -1595,12 +1813,12 @@ def main(
                     "minimum": float(lvals.min()),
                     "median": float(lvals.median()),
                     "maximum": float(lvals.max()),
-                    "crosscheck_result": "Unit requires confirmation",
+                    "crosscheck_result": "Confirmed: centimetres",
                     "reason": (
-                        f"Length median={lvals.median():.2f} and width median={wvals.median():.2f}; "
-                        "these magnitudes strongly suggest centimetres despite the mm label."
+                        f"Length median={lvals.median():.2f} and width median={wvals.median():.2f}. "
+                        "The field team confirmed that pumpkin seed dimensions were measured in centimetres."
                     ),
-                    "required_decision": "Confirm the measuring unit. Resolve the single Season 2 length value of 15.0 separately because it may already be in mm or may be a decimal-entry error.",
+                    "required_decision": "Keep raw values unchanged and use cm-labelled clean variables. Any remaining value of 15.0 must still be corrected or verified as a record-level issue.",
                 }
             )
     unit_semantics.append(
@@ -1612,56 +1830,10 @@ def main(
             "minimum": "",
             "median": "",
             "maximum": "",
-            "crosscheck_result": "Trait definition requires confirmation",
-            "reason": "The field is integer-valued and appears conceptually to represent a number of branches, while the XLSForm label and calculated field include cm.",
-            "required_decision": "Confirm whether this is a branch count or a length before naming, modelling, or reporting the trait.",
+            "crosscheck_result": "Confirmed: branch count",
+            "reason": "The field team confirmed that this variable records the number of branches; the cm label is incorrect.",
+            "required_decision": "Use a count-labelled variable in the clean dataset and data dictionary. Do not apply a length conversion.",
         }
-    )
-
-    add_flag(
-        flags,
-        season="All seasons",
-        survey_id="",
-        location="",
-        species="Cowpea; Crotalaria; Spider plant",
-        entry="",
-        replicate=None,
-        stage="Fruit",
-        area="Unit semantics",
-        issue="Pod width unit is unresolved",
-        severity="High",
-        detail="The XLSForms label pod width in mm, but observed values are predominantly 0.3–2.8 and appear more consistent with cm.",
-        action="Confirm the field measurement unit before harmonisation; do not convert until confirmed.",
-    )
-    add_flag(
-        flags,
-        season="All seasons",
-        survey_id="",
-        location="",
-        species="Pumpkin",
-        entry="",
-        replicate=None,
-        stage="Seed",
-        area="Unit semantics",
-        issue="Pumpkin seed-dimension unit is unresolved",
-        severity="High",
-        detail="The XLSForms label seed length and width in mm, but nearly all values are around 1.2–1.9 and 0.3–1.8 respectively, suggesting cm. One Season 2 length is 15.0.",
-        action="Confirm the actual measuring unit and verify the 15.0 value separately before conversion.",
-    )
-    add_flag(
-        flags,
-        season="All seasons",
-        survey_id="",
-        location="",
-        species="African Nightshade",
-        entry="",
-        replicate=None,
-        stage="Seed",
-        area="Trait semantics",
-        issue="Plant branching definition and unit are unresolved",
-        severity="Medium",
-        detail="The XLSForm uses an integer input but labels the trait and calculated field in cm.",
-        action="Confirm whether the intended trait is branch count or branching length and standardise the analytical name.",
     )
 
     flags_df = pd.DataFrame(flags)
@@ -1680,9 +1852,20 @@ def main(
     back_entry["data_entry_completed"] = "No"
     back_entry["completion_date"] = ""
     back_entry["team_notes"] = ""
+    back_entry["_replicate_sort"] = pd.to_numeric(
+        back_entry["replicate"], errors="coerce"
+    ).fillna(0)
     back_entry = back_entry.sort_values(
-        ["back_entry_priority", "season", "species", "entry", "location", "replicate", "stage"]
-    )
+        [
+            "back_entry_priority",
+            "season",
+            "species",
+            "entry",
+            "location",
+            "_replicate_sort",
+            "stage",
+        ]
+    ).drop(columns="_replicate_sort")
 
     form_version_logic = [
         {
@@ -1725,14 +1908,14 @@ def main(
             "Season 1": "Individual pod_details rows; means calculated by form",
             "Season 2": "Individual pod_details rows; means calculated by form",
             "Season 3": "Individual pod_details rows; means calculated by form",
-            "harmonisation_rule": "Raw pod rows and means are comparable after the width unit is confirmed.",
+            "harmonisation_rule": "Raw pod rows and means are comparable. Treat recorded widths as centimetres despite the source mm label.",
         },
         {
             "trait_block": "Pumpkin seed dimensions",
             "Season 1": "One length/width value per sampled fruit in pod_frt_slq_seed_details",
             "Season 2": "Individual seeds nested within each sampled fruit in seeds_details",
             "Season 3": "Individual seeds nested within each sampled fruit in seeds_details",
-            "harmonisation_rule": "Use the exported fruit-level/overall mean for three-season comparison; do not pool raw values as if they share the same sampling level.",
+            "harmonisation_rule": "Use the exported fruit-level/overall mean for three-season comparison; do not pool raw values as if they share the same sampling level. Treat dimensions as centimetres.",
         },
         {
             "trait_block": "African nightshade fruit curvature",
@@ -1746,6 +1929,7 @@ def main(
     summary = {
         "expected_records": int(len(grid)),
         "observed_records": int(grid["observed"].sum()),
+        "raw_stage_submissions": int(len(observed)),
         "missing_records": int((grid["status"] == "Missing").sum()),
         "completion_rate": float(grid["observed"].mean()),
         "duplicate_records": int(len(duplicate_rows)),
@@ -1780,6 +1964,16 @@ def main(
             ).sum()
         ),
         "germination_records": int(len(germ_df)),
+        "germination_extra_submissions": int(
+            sum(row["extra_submissions"] for row in germination_coverage)
+        ),
+        "germination_exact_duplicate_units": int(
+            sum(
+                row["duplicate_status"] == "Exact logical duplicates"
+                for row in germination_coverage
+            )
+        ),
+        "germination_conflicting_units": int(len(conflicting_germination_units)),
         "germination_curve_usable": int(
             (germ_df.get("curve_usability", pd.Series(dtype=str)) == "Full curve potentially usable").sum()
         ),
@@ -1792,8 +1986,8 @@ def main(
     notes = [
         {
             "topic": "Expected design",
-            "finding": "3,978 season-stage records are expected: 1,326 per season. Fruit is structurally not applicable to Amaranth.",
-            "implication": "Blank Amaranth fruit cells are N/A, not missing.",
+            "finding": f"{len(grid):,} logical stage records are expected under the configured season-specific germination scope. Fruit is structurally not applicable to Amaranth.",
+            "implication": "Germination is audited at its pre-transplant unit; post-transplant stages remain location-by-replicate records. Blank Amaranth fruit cells are N/A, not missing.",
         },
         {
             "topic": "Taxonomy",
@@ -1802,8 +1996,8 @@ def main(
         },
         {
             "topic": "Germination semantics",
-            "finding": "The intended daily series is cumulative, with final percentage based on the maximum cumulative total divided by seeds planted.",
-            "implication": "Sequences are classified from their observed patterns; decreasing or constant sequences require source review before curve analysis.",
+            "finding": "The daily series is cumulative. Germination coverage is assessed once per configured entry-level germination unit, not once per transplanted bed.",
+            "implication": "Exact repeated submissions are logical duplicates. Distinct series within one logical unit must be resolved as separate batches or a canonical record before analysis.",
         },
         {
             "topic": "Duplicates",
@@ -1822,13 +2016,18 @@ def main(
         },
         {
             "topic": "Priority coding",
-            "finding": "P1 is assigned to missing non-germination stages; P2 to missing germination stages.",
-            "implication": "P1 closes smaller but critical catalogue gaps first, while P2 addresses the much larger establishment-data backlog.",
+            "finding": "P1 is assigned to missing post-transplant stages; P2 to missing entry-level germination units.",
+            "implication": "Back-entry lists no longer repeat one germination series across locations and field replicates.",
         },
         {
             "topic": "Outliers",
             "finding": "Robust species-level outlier rules are used only to generate review candidates.",
             "implication": "No value should be deleted or changed without checking source records and biological plausibility.",
+        },
+        {
+            "topic": "Confirmed trait semantics",
+            "finding": "Pod width and pumpkin seed dimensions were measured in centimetres. African nightshade plant branching is a branch count.",
+            "implication": "Clean-data names and metadata must use the confirmed units and construct while preserving the original raw export values.",
         },
     ]
 
@@ -1890,8 +2089,14 @@ def main(
         {
             "previous_flag_group": "New cross-form semantic checks",
             "previous_count": 3,
-            "revised_conclusion": "Added",
-            "reason": "Pod-width unit, pumpkin seed-dimension unit, and African nightshade branching definition must be confirmed before modelling.",
+            "revised_conclusion": "Resolved",
+            "reason": "The team confirmed centimetres for pod width and pumpkin seed dimensions, and branch count for African nightshade branching.",
+        },
+        {
+            "previous_flag_group": "Bed-level germination completeness",
+            "previous_count": 702,
+            "revised_conclusion": "Replaced",
+            "reason": "Germination is a pre-transplant measure and is audited once per configured entry-level germination unit rather than for every location-replicate bed.",
         },
     ]
 
@@ -1906,6 +2111,7 @@ def main(
             grid[
                 [
                     "season_stage_id",
+                    "audit_unit",
                     "season",
                     "location",
                     "species",
@@ -1913,6 +2119,7 @@ def main(
                     "replicate",
                     "stage",
                     "observed_count",
+                    "extra_submissions",
                     "status",
                     "back_entry_priority",
                     "priority_reason",
@@ -1927,6 +2134,7 @@ def main(
         "repeat_audit": records(repeat_audit_df),
         "calculation_audit": records(calculation_audit_df),
         "germination_diagnosis": records(germ_df),
+        "germination_coverage": records(pd.DataFrame(germination_coverage)),
         "germination_summary": records(germ_summary),
         "chronology": records(chronology_df),
         "form_version_logic": form_version_logic,
