@@ -469,7 +469,7 @@ def main(
         "",
         np.where(
             grid["stage"].eq("Germination"),
-            "No germination series found for this entry-level germination unit",
+            "No germination series found for this location-specific species-entry unit",
             "Missing non-germination stage; closes a catalogue and cross-stage gap",
         ),
     )
@@ -1174,25 +1174,10 @@ def main(
                         "status": status,
                     }
                 )
-                if status == "Formula mismatch":
-                    add_flag(
-                        flags,
-                        season=season,
-                        survey_id=sid,
-                        location=m["plot"],
-                        species=m["crop_species"],
-                        entry=m["crop_variety"],
-                        replicate=m["crop_variety_rep"],
-                        stage=m["stage"],
-                        area="Calculated fields",
-                        issue="Exported calculated mean does not match raw repeat values",
-                        severity="High",
-                        detail=(
-                            f"{calc_col}: exported={clean(exported)}, recomputed={recomputed} "
-                            f"from {int(raw.notna().sum())} nonmissing raw values and declared denominator {clean(declared)}."
-                        ),
-                        action="Retain the raw repeat values as authoritative and investigate the denominator or missing repeat rows.",
-                    )
+                # Keep derived-value mismatches in Calculation_Checks. They are
+                # cleaning actions, not separate source-confirmation flags.
+                # Repeat-count conflicts and suspicious raw measurements are
+                # independently surfaced in Repeat_Audit and Outlier_Candidates.
 
     # Pumpkin seed dimensions use two legitimate form structures:
     # Season 1 records one dimension value per sampled fruit, while Seasons 2
@@ -1275,25 +1260,9 @@ def main(
                         "calculation_basis": basis,
                     }
                 )
-                if status == "Formula mismatch":
-                    add_flag(
-                        flags,
-                        season=season,
-                        survey_id=sid,
-                        location=m["plot"],
-                        species=m["crop_species"],
-                        entry=m["crop_variety"],
-                        replicate=m["crop_variety_rep"],
-                        stage=m["stage"],
-                        area="Calculated fields",
-                        issue="Exported pumpkin seed mean does not match its form-version raw structure",
-                        severity="High",
-                        detail=(
-                            f"{calc_col}: exported={clean(exported)}, recomputed={recomputed}; "
-                            f"basis={basis}; denominator={clean(denominator)}."
-                        ),
-                        action="Check the source measurements and retain the season-specific sampling hierarchy.",
-                    )
+                # As above, form-stored pumpkin means are retained for
+                # traceability and recomputed during cleaning from the correct
+                # season-specific raw sampling hierarchy.
     calculation_audit_df = pd.DataFrame(calculation_audit)
 
     # Germination pattern diagnosis.
@@ -1702,6 +1671,16 @@ def main(
                     if sid not in mt.index:
                         continue
                     m = mt.loc[sid]
+                    locator_columns = [
+                        name
+                        for name in df.columns
+                        if name.endswith("_rowid") or name.endswith("_position")
+                    ]
+                    repeat_locator = "; ".join(
+                        f"{name}={clean(r[name])}"
+                        for name in locator_columns
+                        if not is_blank(r[name])
+                    )
                     outlier_rows.append(
                         {
                             "season": season,
@@ -1714,6 +1693,8 @@ def main(
                             "stage": m["stage"],
                             "variable": col,
                             "value": clean(r[col]),
+                            "repeat_locator": repeat_locator,
+                            "row_uuid": clean(r.get("rowuuid", "")),
                             "species_median": med,
                             "rule": method,
                             "same_record_values": ", ".join(
@@ -1734,6 +1715,7 @@ def main(
         ("leaf_sample_width", 45.0),
         ("leaf_sample_width", 44.3),
         ("leaf_sample_width", 13.0),
+        ("sample_seed_length_mm", 7.9),
     }
     source_review = {
         ("leaf_sample_width", 7.9),
@@ -1741,10 +1723,34 @@ def main(
         ("leaf_sample_width", 5.2),
         ("plant_sample_pod_frts", 1114.0),
         ("sample_seed_length_mm", 15.0),
+        ("sample_seed_width_mm", 1.9),
+    }
+    verified_retain = {
+        (
+            "Season 3",
+            "ESS_Cowpea_Elanda_rep3_Fruit",
+            "plant_pod_frt_details",
+            "plant_sample_pod_frts",
+            77.0,
+        ),
     }
     for row in outlier_rows:
         key = (row["variable"], float(row["value"]))
-        if key in probable_decimal:
+        decision_key = (
+            row["season"],
+            row["survey_id"],
+            row["table"],
+            row["variable"],
+            float(row["value"]),
+        )
+        if decision_key in verified_retain:
+            row["crosscheck_result"] = "Verified against paper record"
+            row["review_priority"] = "Retain"
+            row["recommended_action"] = (
+                "Retain unchanged. The field team confirmed that this value "
+                "matches the paper record."
+            )
+        elif key in probable_decimal:
             row["crosscheck_result"] = "Probable transcription or decimal-place error"
             row["review_priority"] = "P1"
             row["recommended_action"] = (
@@ -1757,10 +1763,11 @@ def main(
                 "Retain provisionally and verify against the paper record or measurement unit."
             )
         else:
-            row["crosscheck_result"] = "Plausible biological extreme; not treated as an error"
-            row["review_priority"] = "Retain"
+            row["crosscheck_result"] = "Source review still warranted"
+            row["review_priority"] = "P2"
             row["recommended_action"] = (
-                "Retain in the raw data; assess with robust summaries during analysis."
+                "Retain provisionally and verify against the paper record. "
+                "Only an explicit source confirmation can close this review."
             )
         row["interpretation"] = row["crosscheck_result"]
 
@@ -1996,8 +2003,8 @@ def main(
         },
         {
             "topic": "Germination semantics",
-            "finding": "The daily series is cumulative. Germination coverage is assessed once per configured entry-level germination unit, not once per transplanted bed.",
-            "implication": "Exact repeated submissions are logical duplicates. Distinct series within one logical unit must be resolved as separate batches or a canonical record before analysis.",
+            "finding": "The daily series is cumulative. The field team confirmed separate germination batches for Emmaloba and Essunza, with each location batch distributed across field replicates.",
+            "implication": "Assess germination at season × location × species × entry. Ignore replicate for completeness and treat exact repeated replicate submissions as logical duplicates.",
         },
         {
             "topic": "Duplicates",
@@ -2016,8 +2023,8 @@ def main(
         },
         {
             "topic": "Priority coding",
-            "finding": "P1 is assigned to missing post-transplant stages; P2 to missing entry-level germination units.",
-            "implication": "Back-entry lists no longer repeat one germination series across locations and field replicates.",
+            "finding": "P1 is assigned to missing post-transplant stages; P2 to missing location-specific germination units.",
+            "implication": "Back-entry lists expect one germination series per location, species, and entry, without repeating it across field replicates.",
         },
         {
             "topic": "Outliers",
@@ -2081,10 +2088,14 @@ def main(
             "reason": "First commercial or selective harvest may legitimately precede the date when more than 50% of plants reach fruit maturity.",
         },
         {
-            "previous_flag_group": "Original record-level integrity flags retained",
-            "previous_count": 18,
-            "revised_conclusion": "Verified",
-            "reason": "Twelve hard chronology conflicts, five declared-count versus repeat-row mismatches, and one non-cumulative germination sequence remain.",
+            "previous_flag_group": "Current record-level integrity flags",
+            "previous_count": int(len(flags_df)),
+            "revised_conclusion": "Calculated dynamically",
+            "reason": (
+                f"The current exports produce {len(flags_df)} flags. "
+                "Use the Integrity_Flags sheet for the current record-level list; "
+                "do not rely on a historical hard-coded count."
+            ),
         },
         {
             "previous_flag_group": "New cross-form semantic checks",
@@ -2096,7 +2107,7 @@ def main(
             "previous_flag_group": "Bed-level germination completeness",
             "previous_count": 702,
             "revised_conclusion": "Replaced",
-            "reason": "Germination is a pre-transplant measure and is audited once per configured entry-level germination unit rather than for every location-replicate bed.",
+            "reason": "The team confirmed separate batches by location. Germination is audited once per season × location × species × entry, rather than for every field replicate.",
         },
     ]
 

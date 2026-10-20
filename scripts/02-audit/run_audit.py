@@ -31,14 +31,14 @@ XLSFORMS = {
 CHOICE_LISTS_DIR = PROJECT_ROOT / "instruments/choice-lists"
 REFERENCE_XLSFORM_SEASON = "Season 3"
 
-# Germination occurs before field transplanting. "entry" means one logical
-# germination series per season × species × entry, regardless of the location
-# and replicate recorded on the submission. Use "entry-location" only for a
-# season confirmed to have separate germination batches for each location.
+# The field team confirmed that Emmaloba and Essunza used separate germination
+# batches. Within each location, one batch per species-entry was distributed
+# across the field replicates. Location is therefore part of the germination
+# audit unit, while replicate is not.
 GERMINATION_SCOPE_BY_SEASON = {
-    "Season 1": "entry",
-    "Season 2": "entry",
-    "Season 3": "entry",
+    "Season 1": "entry-location",
+    "Season 2": "entry-location",
+    "Season 3": "entry-location",
 }
 
 AUDIT_JSON = PROJECT_ROOT / "data/interim/audit/audit_data.json"
@@ -64,7 +64,9 @@ def main() -> None:
         f"  Expected records: {summary['expected_records']:,}\n"
         f"  Observed records: {summary['observed_records']:,}\n"
         f"  Missing records:  {summary['missing_records']:,}\n"
-        f"  Integrity flags:  {summary['integrity_flags']:,}\n"
+        f"  Unexpected records: {summary['unexpected_records']:,}\n"
+        f"  Source-confirmation flags: {summary['integrity_flags']:,}\n"
+        f"  Derived-value mismatches: {summary['calculated_value_mismatches']:,}\n"
         f"  Workbook: {workbook_path}"
     )
 

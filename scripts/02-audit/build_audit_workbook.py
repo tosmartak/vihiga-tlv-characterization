@@ -312,7 +312,7 @@ def build_dashboard(wb: Workbook, data: dict) -> None:
             summary["germination_extra_submissions"],
             COLORS["light_purple"],
         ),
-        ("Integrity flags", summary["integrity_flags"], COLORS["light_orange"]),
+        ("Source-confirmation flags", summary["integrity_flags"], COLORS["light_orange"]),
     ]
     positions = [(5, 1), (5, 4), (5, 7), (5, 10), (9, 1), (9, 4), (9, 7), (9, 10)]
     for (label, value, fill), (row, col) in zip(cards, positions):
@@ -547,7 +547,7 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
         ),
         (
             "Integrity_Flags",
-            "Verified record-level and dataset-level integrity flags",
+            "Record-level and dataset-level source-confirmation flags",
             "These are source-review actions, not automatic corrections.",
             "integrity_flags",
             [
@@ -596,8 +596,8 @@ def main(json_path: str | Path, output_path: str | Path) -> Path:
         ),
         (
             "Germination_Coverage",
-            "Entry-level germination coverage and duplicate review",
-            "Coverage is assessed at the configured pre-transplant unit. Distinct repeated series are not collapsed automatically.",
+            "Location-specific germination coverage and duplicate review",
+            "Coverage is assessed at season × location × species × entry. Replicate submissions are reviewed as possible logical duplicates.",
             "germination_coverage",
             [
                 "germination_unit_id",

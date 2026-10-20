@@ -11,7 +11,7 @@ This folder contains the reproducible audit used before substantive TLV analysis
 - required fields and structural non-applicability
 - repeat counts and repeat positions
 - calculated means against raw repeat values
-- entry-level germination coverage, logical duplicates, and cumulative patterns
+- location-specific germination coverage, logical duplicates, and cumulative patterns
 - cross-stage chronology
 - robust statistical review candidates
 - unresolved unit and trait-definition questions
@@ -20,17 +20,25 @@ The rules preserve the confirmed Season 1 versus Seasons 2 and 3 form difference
 The literal response `None` for African nightshade fruit curvature is retained as
 a valid observed category.
 
+Derived-value mismatches remain visible in `Calculation_Checks`, but they are
+not counted as source-confirmation flags. The clean dataset recomputes those
+means from the raw repeat rows. Repeat-count conflicts, suspicious raw values,
+chronology conflicts, and inconsistent germination sequences remain separate
+team-review actions.
+
 Germination is handled separately from post-transplant field stages. Its scope is
-set near the top of `run_audit.py`. The default `entry` setting expects one series
-per season × species × entry, regardless of the location or replicate attached to
-the submission. Repeated identical submissions are reported as logical duplicates;
-different series within one configured unit remain unresolved until the team
-confirms whether they represent separate germination batches.
+set near the top of `run_audit.py`. The field team confirmed that Emmaloba and
+Essunza used separate germination batches and that each location-specific batch
+was distributed across its field replicates. All seasons therefore use the
+`entry-location` setting. The expected germination unit is season × location ×
+species × entry, while replicate is excluded. Repeated identical replicate
+submissions are reported as logical duplicates.
 
 Confirmed study semantics are also built into the audit: pod widths and pumpkin
 seed dimensions are centimetres, and African nightshade plant branching is a
 branch count. These decisions affect clean-data naming, not the preserved raw
-export values.
+export values. The complete version-controlled cleaning and harmonisation rules
+are recorded in [`docs/data-cleaning-decisions.md`](../../docs/data-cleaning-decisions.md).
 
 ## Setup
 
@@ -80,3 +88,4 @@ default workbook style. Other warnings and errors remain visible. The output is
 first written to a temporary file, checked as a valid XLSX package, reopened,
 and only then moved into the final output path. An interrupted or failed run
 therefore cannot overwrite the last valid audit workbook with a partial file.
+
