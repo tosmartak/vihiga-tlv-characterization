@@ -1,0 +1,600 @@
+{
+  "title": "Multi-season characterization of traditional leafy vegetables in Vihiga County, Kenya: Germination, phenology, and vegetative, reproductive, and seed traits",
+  "schema_version": "1.0.0",
+  "dictionary_version": "3.0.0",
+  "status": "scientifically_frozen_private",
+  "freeze": {
+    "version": "1.0.0",
+    "approved_on": "2026-11-06",
+    "approval_record": "implementations.md#c16-scientific-freeze-v100",
+    "build_commit": "a8c2464ea86c86c7e303dcca223cdae4a105a8c4",
+    "purpose": "Scientific baseline for the catalogue and subsequent approved analyses"
+  },
+  "built_at_utc": "2026-11-06 09:55:56 UTC",
+  "code_commit": "600b8022ad04bbb9226a3729ea3e5221bcdce033",
+  "code_sha256": "acc3afe6bef2ee077c021048d20f5a50171f83abfe3f5bb0ab223f40f13a779b",
+  "dictionary_metadata_sha256": "3c7b00ede52350d2bf9d06eddebe72704d1ebba52e9ff788fadda16333eea15c",
+  "rules_sha256": "9ae88685ef21ccb1d8880ed421263f62525c9c11e0afd2aa0d84e995df7602a8",
+  "analysis_plan_sha256": "5e7e8ea1f1594c707ac04d1a4c904c139a78c4a7eeee07fa43a2631568188710",
+  "renv_lock_sha256": "49a0896fc2a13526e59c7db3913756d9ac2f1d44b4df9598031568578128e9c6",
+  "R_version": "R version 4.6.1 (2026-06-24 ucrt)",
+  "packages": {
+    "readxl": "1.6.0",
+    "dplyr": "1.2.1",
+    "jsonlite": "2.0.0",
+    "digest": "0.6.39",
+    "openxlsx2": "1.30"
+  },
+  "command": "Rscript --vanilla scripts/03-harmonise/clean_tlv.R",
+  "source_versions": [
+    {
+      "season": "S1",
+      "raw": "data/raw/vihiga_tlv_characterization_s1_12122024.xlsx",
+      "raw_sha256": "19415cf4d65a8a805d97354aa86f1fc1e18a1873f62c6308eae41a39ce9bb924",
+      "form": "instruments/xlsforms/vihiga_tlv_characterization_s1_12122024.xlsx",
+      "form_sha256": "ff445fc9fef9fb9be5c207697dd06cb8c111e33fddb593311fafd898c5c54428"
+    },
+    {
+      "season": "S2",
+      "raw": "data/raw/vihiga_tlv_characterization_s2_12052025.xlsx",
+      "raw_sha256": "04efcdc5031cc1221d0a5b35df4040c88eb20aec4e80fedfefc1288452f6a394",
+      "form": "instruments/xlsforms/vihiga_tlv_characterization_s2_12052025.xlsx",
+      "form_sha256": "8a547598bc1ebc128631d51ef7d6712b968971e56925560c4b9043ba8b9b1046"
+    },
+    {
+      "season": "S3",
+      "raw": "data/raw/vihiga_tlv_characterization_s3_24102025.xlsx",
+      "raw_sha256": "1b0b306f369bceb479dc54df9ce33041da405cdc816cc0652f191984184ee53c",
+      "form": "instruments/xlsforms/vihiga_tlv_characterization_s3_24102025.xlsx",
+      "form_sha256": "962177617d780eb40b8a794526994747e425f778810b16a01469dbb47ea57587"
+    }
+  ],
+  "external_choices": [
+    {
+      "path": "instruments/choice-lists/crop_species.csv",
+      "sha256": "bbc41d677e48b246702e08bff6e3cae730dcff3793a2a3c591ff3ca4c5ec9116"
+    },
+    {
+      "path": "instruments/choice-lists/crop_variety.csv",
+      "sha256": "b39b662fc01da2412c527422e668c4e4d433049da8e7d1e08656151cebd2a5b7"
+    },
+    {
+      "path": "instruments/choice-lists/crop_variety_rep.csv",
+      "sha256": "47df87983498f4f898492cc88979422fc98544ef12475bedff16d409086bbb4a"
+    },
+    {
+      "path": "instruments/choice-lists/plot.csv",
+      "sha256": "76fcdb2e47664cf42e2edcd7f30cbc9be648413b2a68c80940d705e82ddd1501"
+    }
+  ],
+  "table_inventory": {
+    "entries": {
+      "table": "entries",
+      "rows": 39,
+      "columns": 4,
+      "primary_key": "entry_id",
+      "grain": "one accepted source entry",
+      "purpose": "Controlled source/display name crosswalk; no inferred taxonomy or seed origin."
+    },
+    "germination_batches": {
+      "table": "germination_batches",
+      "rows": 234,
+      "columns": 43,
+      "primary_key": "batch_id",
+      "grain": "one location-entry-season germination batch",
+      "purpose": "End-of-record extent and conditional timing; no independent tray replicates."
+    },
+    "germination_days": {
+      "table": "germination_days",
+      "rows": 1706,
+      "columns": 7,
+      "primary_key": ["batch_id", "day"],
+      "grain": "one recorded interval per batch",
+      "purpose": "Cumulative trajectory, increments and risk sets."
+    },
+    "leaf_samples": {
+      "table": "leaf_samples",
+      "rows": 7020,
+      "columns": 15,
+      "primary_key": "sample_id",
+      "grain": "one recorded leaf sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "leaf_summary": {
+      "table": "leaf_summary",
+      "rows": 702,
+      "columns": 45,
+      "primary_key": "bed_id",
+      "grain": "one bed_id with observed leaf measurements",
+      "purpose": "Recomputed descriptive summaries; organs/plants do not add independent field replication."
+    },
+    "stalk_samples": {
+      "table": "stalk_samples",
+      "rows": 1680,
+      "columns": 12,
+      "primary_key": "sample_id",
+      "grain": "one recorded stalk sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "stalk_summary": {
+      "table": "stalk_summary",
+      "rows": 252,
+      "columns": 19,
+      "primary_key": "bed_id",
+      "grain": "one bed_id with observed stalk measurements",
+      "purpose": "Recomputed descriptive summaries; organs/plants do not add independent field replication."
+    },
+    "fruit_slq_samples": {
+      "table": "fruit_slq_samples",
+      "rows": 2046,
+      "columns": 16,
+      "primary_key": "sample_id",
+      "grain": "one recorded fruit_slq sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "fruit_slq_summary": {
+      "table": "fruit_slq_summary",
+      "rows": 234,
+      "columns": 54,
+      "primary_key": "bed_id",
+      "grain": "one bed_id with observed fruit_slq measurements",
+      "purpose": "Recomputed descriptive summaries; organs/plants do not add independent field replication."
+    },
+    "pod_samples": {
+      "table": "pod_samples",
+      "rows": 1791,
+      "columns": 15,
+      "primary_key": "sample_id",
+      "grain": "one recorded pod sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "pod_summary": {
+      "table": "pod_summary",
+      "rows": 180,
+      "columns": 45,
+      "primary_key": "bed_id",
+      "grain": "one bed_id with observed pod measurements",
+      "purpose": "Recomputed descriptive summaries; organs/plants do not add independent field replication."
+    },
+    "peduncle_samples": {
+      "table": "peduncle_samples",
+      "rows": 720,
+      "columns": 12,
+      "primary_key": "sample_id",
+      "grain": "one recorded peduncle sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "peduncle_summary": {
+      "table": "peduncle_summary",
+      "rows": 72,
+      "columns": 18,
+      "primary_key": "bed_id",
+      "grain": "one bed_id with observed peduncle measurements",
+      "purpose": "Recomputed descriptive summaries; organs/plants do not add independent field replication."
+    },
+    "plant_reproductive_samples": {
+      "table": "plant_reproductive_samples",
+      "rows": 1728,
+      "columns": 14,
+      "primary_key": "sample_id",
+      "grain": "one recorded plant_reproductive sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "plant_reproductive_summary": {
+      "table": "plant_reproductive_summary",
+      "rows": 270,
+      "columns": 37,
+      "primary_key": "bed_id",
+      "grain": "one bed_id with observed plant_reproductive measurements",
+      "purpose": "Recomputed descriptive summaries; organs/plants do not add independent field replication."
+    },
+    "plant_samples": {
+      "table": "plant_samples",
+      "rows": 4592,
+      "columns": 15,
+      "primary_key": "sample_id",
+      "grain": "one recorded plant sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "plant_summary": {
+      "table": "plant_summary",
+      "rows": 468,
+      "columns": 45,
+      "primary_key": "bed_id",
+      "grain": "one bed_id with observed plant measurements",
+      "purpose": "Recomputed descriptive summaries; organs/plants do not add independent field replication."
+    },
+    "seed_bearing_unit_samples": {
+      "table": "seed_bearing_unit_samples",
+      "rows": 1170,
+      "columns": 18,
+      "primary_key": "sample_id",
+      "grain": "one recorded seed_bearing_unit sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "seed_bearing_unit_summary": {
+      "table": "seed_bearing_unit_summary",
+      "rows": 180,
+      "columns": 72,
+      "primary_key": "bed_id",
+      "grain": "one bed_id with observed seed_bearing_unit measurements",
+      "purpose": "Recomputed descriptive summaries; organs/plants do not add independent field replication."
+    },
+    "seed_samples": {
+      "table": "seed_samples",
+      "rows": 1800,
+      "columns": 16,
+      "primary_key": "sample_id",
+      "grain": "one recorded seed sample",
+      "purpose": "Valid observed subsamples, retaining the source sampling level."
+    },
+    "field_question_status": {
+      "table": "field_question_status",
+      "rows": 44226,
+      "columns": 3,
+      "primary_key": ["bed_id", "question"],
+      "grain": "one bed-parent-question pair",
+      "purpose": "Status denominators without repeating a status column beside every field."
+    },
+    "categorical_answers": {
+      "table": "categorical_answers",
+      "rows": 1926,
+      "columns": 4,
+      "primary_key": ["bed_id", "question"],
+      "grain": "one applicable multiselect descriptor answer",
+      "purpose": "Canonical multiple-selection sets; single-select descriptors are in field_units."
+    },
+    "categorical_selections": {
+      "table": "categorical_selections",
+      "rows": 9870,
+      "columns": 4,
+      "primary_key": ["bed_id", "question", "option"],
+      "grain": "one available option per applicable multiselect question-bed",
+      "purpose": "Long binary indicators; unavailable options never become false."
+    },
+    "field_units": {
+      "table": "field_units",
+      "rows": 702,
+      "columns": 63,
+      "primary_key": "bed_id",
+      "grain": "one entry-block-location-season field bed",
+      "purpose": "Core biological descriptors, dates and deterministic event features."
+    },
+    "assessment_coverage": {
+      "table": "assessment_coverage",
+      "rows": 3510,
+      "columns": 4,
+      "primary_key": ["bed_id", "stage"],
+      "grain": "one seasonal bed-stage pair",
+      "purpose": "Coverage including structural stage absence; no analysis estimates."
+    },
+    "seed_fruit_summary": {
+      "table": "seed_fruit_summary",
+      "rows": 270,
+      "columns": 47,
+      "primary_key": "parent_fruit_id",
+      "grain": "one sampled Pumpkin fruit with seed-dimension information",
+      "purpose": "S1 direct values and later nested-seed summaries without invented S1 variance."
+    },
+    "seed_summary": {
+      "table": "seed_summary",
+      "rows": 90,
+      "columns": 46,
+      "primary_key": "bed_id",
+      "grain": "one seasonal Pumpkin bed",
+      "purpose": "Comparable equal-fruit-weighted seed point summaries; retain season-specific measurement basis."
+    },
+    "choice_availability": {
+      "table": "choice_availability",
+      "rows": 6528,
+      "columns": 6,
+      "primary_key": ["season", "species_group", "question", "option"],
+      "grain": "one seasonal species-question-option combination",
+      "purpose": "Choice expansion is not a biological trend; preserves complete offered vocabularies."
+    },
+    "other_specifications": {
+      "table": "other_specifications",
+      "rows": 0,
+      "columns": 3,
+      "primary_key": ["bed_id", "question"],
+      "grain": "one nonblank Other specification",
+      "purpose": "Exact text only, no fabricated observations."
+    }
+  },
+  "excel_sheet_names": {
+    "field_units": "field_units",
+    "germination_batches": "germination",
+    "germination_days": "germination_details",
+    "leaf_samples": "leaf_details",
+    "stalk_samples": "stalk_details",
+    "fruit_slq_samples": "fruit_slq_details",
+    "pod_samples": "pod_details",
+    "peduncle_samples": "peduncle_details",
+    "plant_reproductive_samples": "plant_pod_frt_details",
+    "plant_samples": "plant_details",
+    "seed_bearing_unit_samples": "pod_frt_slq_seed_details",
+    "seed_samples": "seeds_details",
+    "entries": "entries",
+    "leaf_summary": "leaf_summary",
+    "stalk_summary": "stalk_summary",
+    "fruit_slq_summary": "fruit_slq_summary",
+    "pod_summary": "pod_summary",
+    "peduncle_summary": "peduncle_summary",
+    "plant_reproductive_summary": "plant_reproductive_summary",
+    "plant_summary": "plant_summary",
+    "seed_bearing_unit_summary": "seed_bearing_unit_summary",
+    "seed_fruit_summary": "seed_fruit_summary",
+    "seed_summary": "seed_summary",
+    "assessment_coverage": "assessment_coverage",
+    "field_question_status": "field_question_status",
+    "categorical_answers": "categorical_answers",
+    "categorical_selections": "categorical_selections",
+    "choice_availability": "choice_availability",
+    "other_specifications": "other_specifications"
+  },
+  "feature_coverage": [
+    {
+      "family": "F01",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "entries; field_units; stable relational keys"
+    },
+    {
+      "family": "F02",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "field_question_status; assessment_coverage; valid sample counts"
+    },
+    {
+      "family": "F03",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Overview context availability; restricted source metadata"
+    },
+    {
+      "family": "F04",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "*_summary n_valid; restricted repeat_counts"
+    },
+    {
+      "family": "F05",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "restricted calculated_comparisons; source comparisons"
+    },
+    {
+      "family": "F06",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "field_units; categorical_answers; complete choice metadata"
+    },
+    {
+      "family": "F07",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "categorical_selections; categorical_answers; choice_availability"
+    },
+    {
+      "family": "F08",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "other_specifications; source-control limitation"
+    },
+    {
+      "family": "F09",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage descriptor distributions/agreement with comparable option support"
+    },
+    {
+      "family": "F10",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "*_summary; seed_fruit_summary"
+    },
+    {
+      "family": "F11",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Paired sample ratios; summary means of ratios"
+    },
+    {
+      "family": "F12",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Explicit paired rectangular proxies; never calibrated area"
+    },
+    {
+      "family": "F13",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "field_units event dates and DAS"
+    },
+    {
+      "family": "F14",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "field_units named event differences"
+    },
+    {
+      "family": "F15",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "field_units harvest timing/span"
+    },
+    {
+      "family": "F16",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "stalk_samples; stalk_summary; recorded inflorescence descriptors"
+    },
+    {
+      "family": "F17",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "plant_samples; plant_reproductive_samples; S1 direct architecture"
+    },
+    {
+      "family": "F18",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "seed_bearing_unit_samples/summary"
+    },
+    {
+      "family": "F19",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "peduncle and plant_reproductive samples/summaries"
+    },
+    {
+      "family": "F20",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "seed_fruit_summary; seed_summary equal-fruit weighting"
+    },
+    {
+      "family": "F21",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "S2/S3 within-fruit summaries; S1 unavailable"
+    },
+    {
+      "family": "F22",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "field_units.seed_wt_1000"
+    },
+    {
+      "family": "F23",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "field_units.seeds_per_g; paired seeds_per_kg_fruit"
+    },
+    {
+      "family": "F24",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "assessment_coverage and dictionary table coverage; adjusted environmental summaries deferred"
+    },
+    {
+      "family": "F25",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage model-adjusted estimates"
+    },
+    {
+      "family": "F26",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage stability"
+    },
+    {
+      "family": "F27",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage rankings/uncertainty"
+    },
+    {
+      "family": "F28",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage variance components"
+    },
+    {
+      "family": "F29",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage associations"
+    },
+    {
+      "family": "F30",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage distances/ordination"
+    },
+    {
+      "family": "F31",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage clustering/profiles"
+    },
+    {
+      "family": "F32",
+      "status": "deferred_to_analysis",
+      "destination": "Analysis-stage descriptor usefulness"
+    },
+    {
+      "family": "F33",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "choice_availability; source roles; S1 measurement_basis"
+    },
+    {
+      "family": "G01",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "germination_batches; batch provenance"
+    },
+    {
+      "family": "G02",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "germination_days increments"
+    },
+    {
+      "family": "G03",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Declared/curve first and last days with disagreement flags"
+    },
+    {
+      "family": "G04",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Final recorded fraction and seeds-sown denominator"
+    },
+    {
+      "family": "G05",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "All-sown threshold intervals and reach status"
+    },
+    {
+      "family": "G06",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Conditional recorded MGT"
+    },
+    {
+      "family": "G07",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Conditional recorded-germinant quantile intervals"
+    },
+    {
+      "family": "G08",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Recorded interval risk sets/fractions"
+    },
+    {
+      "family": "G09",
+      "status": "deferred_to_analysis",
+      "destination": "Deferred: no prespecified informative common observation horizon; global day 3 not adopted"
+    },
+    {
+      "family": "G10",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Conditional synchrony and daily-bin entropy"
+    },
+    {
+      "family": "G11",
+      "status": "deferred_to_analysis",
+      "destination": "Deferred conditional curve fitting and sensitivity at analysis gate"
+    },
+    {
+      "family": "G12",
+      "status": "implemented_deterministic_or_metadata",
+      "destination": "Observed positive-event span; declared span preserved"
+    }
+  ],
+  "validation": {
+    "core_counts": true,
+    "keys_and_joins": true,
+    "exact_exclusion": true,
+    "canonical_batches": true,
+    "timing_rule": true,
+    "thresholds": true,
+    "choices": true,
+    "denominators": true,
+    "confirmed_extremes": true,
+    "raw_audit_baseline": "Completed audit unchanged: 22 stale calculations; two denominator conflicts associated with the one excluded leaf row.",
+    "clean_comparison_differences": 24
+  },
+  "data_content_sha256": "2f625eb3f8da7d2b516cccbe516077ef4ad0970591d5087a90fd84910f070f7e",
+  "dictionary_content_sha256": "2f411d754b153c63ce409c5912042a029cc121cf87e3b2d81988abd2479a7aec",
+  "outputs": [
+    {
+      "path": "data/processed/tlv_analysis_ready.rds",
+      "sha256": "2fc53a8f25dd0fbfb621037d8517554bc2960598bf53d949c1f90c698d825117"
+    },
+    {
+      "path": "data/processed/tlv_analysis_ready.xlsx",
+      "sha256": "d24fb059fbf67e9eb786c8db277c8867a3cbf20002811f818d96824a54ce9762"
+    },
+    {
+      "path": "data/interim/tlv_processing_record.rds",
+      "sha256": "dc4a87d9793fcd7f1e626d297d1f0404c3ab51640d62547158eca7233f6f005e"
+    },
+    {
+      "path": "metadata/data-dictionary/tlv_dictionary.xlsx",
+      "sha256": "f9225a4aa7745a8992b8b9b95ca5d5d70cfed24e950e652c991fc53dbcc3ffaf"
+    },
+    {
+      "path": "metadata/data-dictionary/tlv_dictionary.json",
+      "sha256": "76bc189d63a5bc57269b762bbded03b9014f310de7a52ed348951a450dee967a"
+    }
+  ],
+  "privacy": "Approved scientific baseline in the governed workspace. The private GitHub checkpoint contains code, project documentation, JSON dictionary and manifest. Raw and clean datasets, restricted processing, audit files and the Excel dictionary remain local. Public release is separately governed."
+}

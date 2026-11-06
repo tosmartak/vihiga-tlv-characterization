@@ -486,4 +486,6 @@ On 2026-11-06, Tosin approved the exact C15 candidate as the scientific analysis
 
 The freeze preserves the observed germination window and the bounded provenance limit for the four earlier Season 1 Cowpea submissions. The analysis plan and cleaning decisions remain the build-time definitions identified by the manifest. README, PLANS and the data guide record the current approval status. The manifest retains the original build-time Git HEAD and records the separate commit containing the verified code and definitions.
 
+Build commit `a8c2464ea86c86c7e303dcca223cdae4a105a8c4` contains the reviewed code and documents. The cleaner, dictionary module, cleaning rules and analysis plan matched their build fingerprints byte for byte in Git. The R lockfile matched after Git newline normalization. The generated `renv` bootstrap retains its original whitespace and passed the R parse check. The freeze manifest is recorded in a follow-up commit so it can cite the actual build commit.
+
 The approved scope keeps raw and processed data, audit files, the restricted processing record and the Excel dictionary local. Read-only checks confirmed the private destination and matching starting `main` tip. The next proposed step is the catalogue kickoff in [PLANS](PLANS.md#immediate-next-task-boundary), beginning with the C01 and C02 design and coverage outputs after approval.
