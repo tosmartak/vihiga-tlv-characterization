@@ -2,6 +2,8 @@
 
 **Date:** 2026-07-30
 
+**Historical decision, annotated 2026-11-04:** The original stage totals below are preserved as history and superseded by [D02](../data-cleaning-decisions.md#d02-germination-unit-duplicates-and-cumulative-semantics): 1,170 logical records per season and 3,510 overall. The audit validates all three form paths but reads the configured Season 3 reference for its design grid; it does not independently verify every deployed form. The current runner and [C3](../../implementations.md#c3-local-phase-0-checkpoint) establish actual commands and outputs.
+
 ## Decision
 
 The preliminary completeness and integrity audit is a reproducible code workflow
@@ -47,7 +49,7 @@ formatted Excel workbook. Both generated files remain outside version control.
 The default workbook path is:
 
 ```text
-outputs/audits/tlv_completeness_integrity_audit.xlsx
+outputs/audits/tlv_completeness_integrity_audit_compatibility.xlsx
 ```
 
 Each shared audit should be accompanied by the source-export date or version,

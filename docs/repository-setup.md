@@ -1,5 +1,7 @@
 # Repository Setup
 
+**Current status, 2026-11-04:** The repository already exists at the primary checkout in `AGENTS.md`. Do not create or clone a replacement. Identity, remote, HEAD and read-only authentication were checked in [C3](../implementations.md#c3-local-phase-0-checkpoint). This document retains initial setup recommendations as reference; no remote setting or publication action is authorized by those recommendations. Current local commands are in the root README.
+
 ## Recommended repository identity
 
 **Name**
@@ -58,12 +60,11 @@ After copying the starter files:
 
 ```powershell
 git status
-git add .
+git add README.md requirements.txt .gitignore .gitattributes
 git commit -m "Initialize TLV characterization repository"
-git push -u origin main
 ```
 
-Review `git status` and `git diff --cached` before every commit, especially when adding project files.
+The example above is historical initialization guidance, not the current task. Stage specific reviewed paths only. Review `git status` and `git diff --cached` before every commit. Follow the [approval rules](../AGENTS.md#3-git-and-release-authority) for pushes, pull requests, merges, publication and remote settings. Never push to test connectivity.
 
 ## Files to place first
 
@@ -109,7 +110,7 @@ Keep this file. It does not store data, credentials, or project settings.
 
 ## What belongs in `config/`
 
-`config/` contains non-sensitive settings used by scripts, such as:
+There is no current configuration-file dependency. The entry points use explicit project-relative paths. The unused empty `config/` directory need not be retained. A future configuration file is warranted only by a concrete need, such as:
 
 - project-relative input and output paths
 - season labels and form-version mappings

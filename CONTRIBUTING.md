@@ -4,21 +4,18 @@ This is a private collaborative research repository. Contributions should protec
 
 ## Working process
 
-1. Create a focused branch from the current `main` branch.
+1. Preserve existing local edits and use a focused `codex/` branch for new implementation work when appropriate.
 2. Make one logically related change at a time.
 3. Run the relevant quality checks before committing.
 4. Use a concise commit message that states the outcome.
-5. Open a pull request and describe the source files, variables, assumptions, checks, and outputs affected.
-6. Obtain review before merging changes that alter data interpretation, correction rules, statistical models, or reported results.
+5. Present a concrete milestone with changed paths, checks and privacy review. Follow the [approval rules](AGENTS.md#3-git-and-release-authority) for pushes and pull requests.
+6. Obtain explicit approval before merging or publishing. Remote-setting changes also require approval.
 
 Suggested branch names:
 
-- `data/final-season-import`
-- `audit/final-recheck`
-- `harmonise/season1-aggregates`
-- `analysis/amaranth-stability`
-- `report/entry-catalogue`
-- `manuscript/methods`
+- `codex/source-contract`
+- `codex/cleaning-features`
+- `codex/entry-catalogue`
 
 Suggested commit messages:
 
@@ -50,7 +47,7 @@ Suggested commit messages:
 - [ ] Source files and versions are documented.
 - [ ] Raw data remain unchanged.
 - [ ] Tests and data-quality checks pass.
-- [ ] New assumptions are recorded in `docs/decisions/`.
+- [ ] Exact cleaning rules are recorded in `docs/data-cleaning-decisions.md`; other decisions are linked from the owning document.
 - [ ] Outputs can be regenerated from the documented workflow.
 - [ ] No secrets or restricted data are included.
 - [ ] README or method documentation is updated when needed.

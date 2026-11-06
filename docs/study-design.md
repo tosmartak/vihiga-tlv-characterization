@@ -58,9 +58,11 @@ Across three seasons, there are 702 expected seasonal field units:
 
 `234 field units × 3 seasons = 702`
 
-Most field units require six stage submissions. Amaranth does not require a fruit-stage submission. This gives:
+Germination is collected once per location and entry, not independently in every field block. Per season the applicable logical stage counts are 78 germination, 234 vegetative, 234 inflorescence, 156 fruit, 234 seed and 234 post-harvest:
 
-`3,978 expected season-stage records`
+`1,170 per season × 3 seasons = 3,510 logical stage records`
+
+The former 3,978 expectation incorrectly replicated germination across field blocks and is superseded by the confirmed batch design in [D02](data-cleaning-decisions.md#d02-germination-unit-duplicates-and-cumulative-semantics).
 
 ## Unit of analysis
 
@@ -70,11 +72,11 @@ The field-level experimental unit is the randomized bed:
 
 Here, `replicate` denotes the block containing the bed. Because entries were re-randomized in each season, this identifier must not be interpreted as one persistent physical bed followed longitudinally across seasons.
 
-The database submission unit is:
+The logical post-transplant stage unit is:
 
 `location × season × species × entry × replicate × stage`
 
-Organ-level measurements and daily cumulative germination observations are subsamples nested within the corresponding stage submission.
+Organ measurements are subsamples nested within their field stage; nested seeds also belong to a sampled fruit. Germination instead uses `location × season × species × entry`, with daily cumulative observations nested within that batch. Raw submissions can include duplicate copies and are not automatically independent analysis units.
 
 Subsamples increase precision within a field unit, but they do not create additional independent field replicates.
 
@@ -90,6 +92,8 @@ Subsamples increase precision within a field unit, but they do not create additi
 The fruit stage is structurally inapplicable to amaranth in the deployed form. Question-level relevance within a submitted stage must also be respected when distinguishing missing values from structural non-applicability.
 
 ## Germination
+
+The team confirmed separate tray batches for Emmaloba and Essunza in each season. Each location's entry batch supplied seedlings to its three field replicates. There are 78 canonical batches per season and 234 overall; no independent tray replication within a location-entry-season is established. Exact duplicate submissions are handled under D02, without averaging or duplicating analytical observations.
 
 The form records cumulative germination from Day 1 through the reported number of days from sowing to last germination. Final germination percentage is based on the maximum cumulative number germinated divided by the number of seeds planted.
 
