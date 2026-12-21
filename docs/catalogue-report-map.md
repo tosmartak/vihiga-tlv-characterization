@@ -1,5 +1,142 @@
 # Written catalogue content map
 
+## C254. Team review underway
+
+The owner has sent the concise review email and shared the collaborative Word. Further report revision awaits team inputs. Keep the C252 reference and the shared review copy separate, and reconcile later edits before integration. The longer C253 message below is a historical draft, superseded by the owner's sent wording; do not resend it. The website favicon and public README update preserve the report, supplement and scientific outputs. [C254 verification](../implementations.md#c254-leaf-favicon-and-public-readme).
+
+## C252. Owner-matched explanatory notes from Figure 74
+
+**Implemented 2026-12-21.** Figures 74–181 now match the owner's Figure 73 note format: 9.5 pt with inherited muted-green Caption colour. Figure numbers, titles, emphasis, existing underlined supporting links and captions 1–73 are preserved, along with all current owner paragraph/layout edits. No exhibit or narrative is regenerated.
+
+Both passes verify 271 native Word pages, all 367 current navigation entries, 73 intact tables, 181 scientific SVGs, eighteen Zotero fields, six Methods requests and the closing S1–S95 links. The Word is 1,957,492 bytes. Table 15 now spans pages 45–46 within the latest owner layout; Introduction remains on page 14 and the supplementary index occupies pages 269–271. Separate supplementary files and the website remain unchanged. [C252 evidence](../implementations.md#c252-owner-matched-explanatory-notes-from-figure-74).
+
+## C251. Flowing tables and repeating continuation headers
+
+**Implemented 2026-12-21.** All 73 main-report tables can start in available space and continue across pages with their actual column headers repeated. The owner's instruction supersedes earlier whole-table and whole-comparison keep rules. Individual rows, caption/header attachment, short metric/unit groups and final notes remain intact. Nineteen missing header flags are added; seven merged multirow headers receive a native Word compatibility correction so no column label disappears on continuation pages.
+
+The same Word has 274 native pages. Twenty-one tables span pages; Table 15 begins on page 46 and continues on page 47 with the header repeated. Both review passes preserve all wording, table values, owner edits, figure dimensions, 181 SVGs, eighteen Zotero fields, six Methods requests and every supplementary link. All 367 page values match the 729 native targets. Introduction remains on page 14, Conclusion on page 270 and the single closing S1–S95 title index on pages 272–274. The file is 1,966,806 bytes with lossless SVG-only scientific drawings. The separate supplement and website remain unchanged.
+
+Apply `apply_report_table_flow` after future table refinements, then verify the saved native Word output. Retain necessary space before intact figures instead of shrinking typography. The team-review message below remains usable with the current same-path attachment. [C251 execution](../implementations.md#c251-flowing-tables-and-repeating-continuation-headers).
+
+## C250. Aligned navigation, closing supplementary index and compact Word
+
+**Implemented 2026-12-21.** The owner approves the C249 direction, explicitly requests the closing supplementary-title index and a fresh-page Introduction, and asks why Word saves enlarge the file. Preserve the latest owner save, SHA-256 `58aed51998787be15abf1170af2754883b5019c8555d736a5dfb95b531db8716`, rather than restoring an earlier report. Its scientific wording matches C249. The same Word now has 278 native Word pages, 73 main tables, 181 scientific SVG figures and eighteen Zotero fields.
+
+Contents and both main exhibit lists use 10 pt text, with a common right-aligned page-number column, hanging exhibit titles, inherited-tab cancellation and a nonbreaking separator before the final tab. All 254 main index entries have their page numbers on the final title line. Dotted leaders and page fields remain native. Main figure/table lists start on pages 5 and 9 after Contents. The reading guide is on pages 12–13; Introduction starts a new page at 14. The four-paragraph Conclusion remains together on page 275 without another forced page break.
+
+The existing 95 supplementary-title paragraphs are moved once, unchanged in identity and effective destination, beneath the closing access text on pages 276–278. No full supplementary table is added to the main report. The guide now points readers to Supplementary materials at the end; the back note directs readers to the titles below. The separate 95-table Word, 123-page PDF and live tables remain unchanged. All 367 page fields and 729 native targets reconcile after the final native Word render.
+
+The shared exporter removes 181 regenerated scientific PNG fallbacks and applies lossless package compression. All SVG bytes, figure dimensions, owner cover, scientific table trees, numerical precision and six highlighted Methods requests remain exact. Final Word: 1,959,317 bytes, SHA-256 `182ebf325eef024aadc0c57740089da6e350e77038fd0c00d6174a9ef02d7d86`. Ordinary Word saves may restore compatibility copies; no Office/OneDrive setting is changed and no resolution is reduced. [Microsoft community explanation](https://learn.microsoft.com/en-us/answers/questions/5148323/reduce-word-docx-files-when-inserting-svg-files) · [Microsoft's standard file-size settings](https://support.microsoft.com/en-gb/word/reduce-the-file-size-of-your-word-documents).
+
+Both content and native reader/layout reviews pass, including a deterministic repeat, wrong-source/occupied-destination guards, zero blank pages, all exact links, source-byte preservation and the existing separated-source dashboard tests. The active web source guard now matches the reviewed Word; the deployed package is untouched. The C249 team message remains available below. No commit, push, publication or team message is performed. [C250 execution](../implementations.md#c250-aligned-navigation-closing-supplementary-index-and-compact-word).
+
+## C249. Navigation formatting review and team message
+
+The proposal below was approved and implemented in C250 above; its source/page counts describe the reviewed owner save before integration.
+
+**2026-12-21, review and proposal only.** Inspect the latest owner-saved Word, SHA-256 `dc3d6a66281d786dacd33453a846f969143e2c637d44912332a853bc5d57bc39`, 43,027,813 bytes. Native Word renders all 279 current pages. The scientific visible text is exact to C248, with 73 main tables, 181 figures and eighteen Zotero fields. The owner has already set Contents and figure-list text to 10 pt; table-list entries still inherit their previous sizing. The working Word remains unchanged throughout this review.
+
+### Proposed navigation and flow corrections
+
+1. Standardize Contents, List of figures and List of tables at 10 pt Abadi, preserving the existing heading hierarchy. Set one right-aligned page-number tab at the actual text-area right edge and reserve about 34 pt for page numbers. Current exhibit tabs are at 490.4 pt while titles can extend to 510.2 pt, explaining the overrun and isolated leaders. Left-align titles; wrap continuation lines beneath their descriptive titles. Keep short closing phrases such as Seasons 2 and 3 together. Preserve native page/heading targets and avoid manually typed dots, hard line breaks or spaces for alignment. A nineteen-entry report-size pilot is rendered and inspected privately.
+2. Keep only the main figure/table lists after Contents. Move the existing 95 linked supplementary titles, once and in S order, beneath the closing Supplementary materials access text. Keep the separate full supplement/PDF unchanged. Update both the guide and the back note where they currently direct readers to the front-matter supplementary index. Keep each existing exact external destination and first-citation identifier.
+3. Reflow selectively. A full current-page bottom-gap scan flags 101 candidates at a broad 110 pt threshold; inspect all thirteen contact sheets. These are not 101 defects. No page is completely blank. The Conclusion's final paragraph sits alone on page 278, followed by References on page 279; prioritize that transition. Other examples needing assessment are the narrative-to-Figure 3 transition on page 30, the Ethiopian-kales vegetative transition on page 128 and Jute-mallow reproductive timing on page 163. Large following exhibits can justify a gap. Preserve original figure dimensions, figure-caption attachment, table comparisons and narrative order; do not fill gaps by shrinking graphics or removing text.
+4. Refresh all native page values after the final layout. Existing saved references still include C248 page values although the owner's 10 pt navigation save has reduced the current pagination by one page. Reapply the established SVG-only/lossless exporter to the new owner source; the latest Word save has reintroduced raster fallbacks and stored media without compression. No artwork regeneration or resolution reduction is needed. Update the current source guard only after the next approved Word and separated-source rebuild have passed.
+
+### Team-review message
+
+**Subject: Vihiga TLV catalogue: collaborative review, online companion and Methods inputs**
+
+Dear colleagues,
+
+I am sharing the draft catalogue, *Multi-season characterization of traditional leafy vegetables in Vihiga County, Kenya: Germination, phenology, and vegetative, reproductive, and seed traits*, for collaborative review. It brings together findings for 39 entries across eight crop groups, two sites and three seasons.
+
+**Review materials**
+
+- **Shared Word draft:** [Insert OneDrive link]. Please use this document for all edits and comments.
+- [Interactive catalogue](https://tosmartak.github.io/vihiga-tlv-characterization/), now publicly available through GitHub Pages.
+- [Complete supplementary tables PDF](https://tosmartak.github.io/vihiga-tlv-characterization/downloads/vihiga-tlv-catalogue-supplement-revised-print.pdf).
+
+The catalogue covers nursery germination, vegetative characteristics, flowering, reproductive development and post-harvest seed traits, where assessed, followed by a comparative synthesis, Discussion, and guidance on use, limits and future evaluation. Data were checked against the seasonal questionnaires, and the summaries distinguish nursery batches, field beds and sampled plants or organs to reflect the measurement structure.
+
+Its length reflects its purpose as a reference catalogue. The crop chapters retain detailed comparisons among entries and across the six site–season settings, including variation within beds where measured, rather than reducing the collection to a few overall averages. Readers can therefore consult a particular crop or characteristic directly. The 95 supplementary tables provide complete supporting statistics separately; references in the Word draft link directly to the corresponding online tables.
+
+The online companion extends the usefulness of the written catalogue by allowing users to explore the same results through filters, interactive charts and linked supporting tables. Please review it alongside the report, including the clarity of its descriptions, comparisons and navigation, and suggest anything that should be corrected, added or made easier to use.
+
+**Priority Methods inputs**
+
+Please complete or comment on the highlighted requests:
+
+- **Section 2.1:** Site-selection rationale, relevant site characteristics, confirmed season names and the fieldwork calendar, including transplanting dates.
+- **Section 2.2:** Entry sources, histories and selection; seed regeneration procedures and dates; storage and handling before sowing; and available seed-batch records.
+- **Section 2.3:** Randomization procedure, block/bed/border arrangements, bed dimensions, spacing and plant numbers; transplanting and crop-management practices, including departures by crop, site or season.
+- **Section 2.4:** Nursery trays, substrate, sowing depth and arrangement, watering, conditions and pretreatments; the germination criterion and counting procedure.
+- **Section 2.5:** Plant and organ selection, tagging or changes between assessments; measurement positions, equipment, precision, observer training and scoring; and any measurement stages not already specified.
+- **Section 2.5.5:** Seed extraction, cleaning, drying, sample preparation and repeated weighings; weighing equipment and precision; and seed moisture and storage conditions/duration, where recorded.
+
+Please also review crop and entry names, sampling descriptions, numerical interpretation, the strength and relevance of the Discussion, figure and table clarity, references, author/affiliation and acknowledgement details, and any important missing context. Identify crop-, site- or season-specific differences and refer to protocols or dated field records where available. Where information was not recorded or cannot be recovered, please state this explicitly.
+
+Please work in the shared Word document, using **Track Changes for proposed edits** and **comments for questions or clarifications**, rather than circulating separate copies. For website feedback, add a comment identifying the relevant crop or synthesis theme, characteristic, filter selection and suggested change so that we can trace it clearly.
+
+The written catalogue remains a draft pending team inputs and final publication preparation. The website is already live, and feedback on both outputs will inform the next revision.
+
+Many thanks,
+Tosin
+
+**C253 sharing note:** Replace the sole OneDrive placeholder with the genuine edit link for `vihiga-tlv-catalogue-team-review.docx`. The original `vihiga-tlv-catalogue-revised.docx` is retained as the C252 reference and existing builder input. Both files are byte-identical at creation. The owner will create the sharing link and send the email. Both public URLs return HTTP 200 in the fresh check; no sharing permission is changed and no message is sent. [C253 execution](../implementations.md#c253-collaborative-review-copy-and-team-email).
+
+## C248. Live supplementary links and online-use guidance
+
+**Implemented 2026-12-21 under approval of C247.** The continuing `vihiga-tlv-catalogue-revised.docx` retains all 73 main tables, 181 native SVG figures, accepted scientific findings and eighteen Zotero fields. All 364 supplementary REF fields and 95 existing short anchored citations now open their exact S1–S95 online tables. The existing 95 front-index titles are retained once under Supplementary tables (online), with external table links and no obsolete main-document page numbers. First-citation order and the season abbreviations in overview tables remain unchanged.
+
+The complete separate supplement reconciles before the 95 duplicate full table bodies are removed from the main Word. Its Word, 123-page PDF, table values and notes remain unchanged. The main report ends with Supplementary materials, containing the approved access note, table-library/site links and complete PDF link. The guide retains its eight useful reading paragraphs, corrects the list location to after Contents, and adds the approved unnumbered Using the online catalogue subsection. Introduction remains the first numbered heading. The old appendix page break is removed; the access note follows References on page 280.
+
+Both reviews pass. The exact saved file has 280 native Word pages, 367 refreshed page fields, 729 retained bookmark targets and all 95 exact online destinations. The reader guide is on pages 16–17; the linked supplementary index starts on page 11. Two legacy Contents targets began outside their headings; References and Supplementary materials now begin in the actual headings, with names/IDs/endpoints retained. SVG media, table values/formatting, cover, styles, numerical precision and Zotero instructions are preserved. The Word is 1,955,935 bytes, SHA-256 `a2dc96d1dc07e1be320d3673fb0645cc9aa351cd235526013764c65a4494ad50`.
+
+The active dashboard builder now accepts the hash-checked main Word plus separate supplementary Word, so this editorial split does not break its next rebuild. A temporary full build and existing dashboard test pass against the governed R display export: all 167 online tables, 181 figures, scientific objects/narratives and visible notes reconcile. Seventy supplementary HTML strings have only source run/line-markup differences between the combined and standalone Word. The deployed package is untouched. Team Methods inputs and publication metadata remain separate; the main draft stays local for team review. [C248 execution](../implementations.md#c248-live-supplementary-links-and-online-use-guidance).
+
+## C247. Written catalogue and live supplementary-link proposal
+
+**2026-12-21, proposal only.** Prepare a bounded navigation revision for the team-review draft. The owner requests the proposal before Word editing. The current `vihiga-tlv-catalogue-revised.docx` remains byte-identical, SHA-256 `5d0159f919e935320525f5d165b649902417e5571dad02acabcc30baa78e6dea`. Its complete supplementary section, including introduction, table text and notes, matches the existing separate supplement. All 95 table cell matrices match. The live site/PDF return HTTP 200 and the live manifest matches C246. No Word, site, scientific or Git publication change is made for this proposal.
+
+### Proposed navigation and evidence placement
+
+1. Keep the 73 main tables, 181 figures and accepted scientific narrative in the main catalogue. Following the agreed separate-supplement direction, remove the 95 full supplementary tables from the main Word while retaining the complete separate supplementary Word/PDF and public online tables.
+2. Convert every supplementary citation in prose, figure captions and table notes to the exact external table URL, keeping its visible identifier and first-citation numbering. Update grouped references individually. The source has 364 native REF fields targeting supplementary captions; reconcile every occurrence before removing those caption targets. Preserve all unrelated native fields and the eighteen Zotero fields.
+3. Retain the existing 95 titles once in the front-matter table list, grouped under the unnumbered label Supplementary tables (online). Make each title a direct table link and remove its obsolete main-document page number. There are 95 existing supplementary PAGEREF entries. Main tables and figures retain their internal page links. Do not introduce a second 95-title index at the back.
+4. Replace the full back supplementary section with a short Supplementary materials access note and the live site, table-library and complete-PDF links. Include the readable website address and the About/Downloads route for print readers. All original supplementary introduction/notes already exist in the separate supplement.
+5. Retain the useful guide paragraphs on crop lookup, settings, observation units, spread, descriptors, germination and purposeful use. Replace only the supporting-tables paragraph, correct the obsolete statement that exhibit lists are at the end, and add an unnumbered Using the online catalogue subheading inside How to use the catalogue. Introduction continues to start the numbered body at 1.
+
+### Exact proposed guide replacement
+
+**Consult the supporting tables for detail.** Supplementary Tables S1–S95 provide the detailed counts, dates and numerical summaries behind the comparisons. Their numbers follow first citation in the main text, including figure captions. Select a linked supplementary-table number to open that table online. The complete supplementary PDF provides all 95 tables for offline reading. Consult each table's notes for sample counts, seasonal measurement differences and the distinction between true zeros, unassessed observations and inapplicable characteristics.
+
+Remove the obsolete sentence placing the exhibit lists at the end. Identify their actual position after Contents where navigation is explained; do not move the lists again.
+
+### Exact proposed new guide subsection
+
+**Using the online catalogue**
+
+The [online catalogue](https://tosmartak.github.io/vihiga-tlv-characterization/) provides interactive access to the crop comparisons and supporting tables in this report. Read the report for the complete study findings and interpretation, and use the online catalogue to examine particular entries, sites, seasons and characteristics.
+
+In **Explore crops**, choose a crop and characteristic, then use the entry, site and season filters to set the comparison. Point to a plotted observation or entry name to view its values and sampling details; tap to open the same information on a touch screen. **Data table** displays the values behind the chart. Download controls export the displayed data or chart. The figures in **Original report figures** retain their full original scope when interactive filters change.
+
+Use **Synthesis** for comparisons across the collection, reading the measurement and sampling notes alongside each display. **Tables** provides a searchable library of supporting tables. **Supporting evidence** beside each chart opens its full supporting tables; these retain their complete scope when chart filters change. **About** provides study background and the complete supplementary PDF under **Downloads**.
+
+Print the readable website address once with this subsection: `tosmartak.github.io/vihiga-tlv-characterization/`.
+
+### Exact proposed back access note
+
+**Supplementary materials**
+
+Supplementary Tables S1–S95 contain the detailed counts, dates, numerical summaries and measurement notes supporting this catalogue. Open individual tables through the linked references in the text or the linked titles in the front-matter table list. The [complete supplementary PDF](https://tosmartak.github.io/vihiga-tlv-characterization/downloads/vihiga-tlv-catalogue-supplement-revised-print.pdf) contains all 95 tables and their notes for offline reading.
+
+Readers using a printed copy can visit [tosmartak.github.io/vihiga-tlv-characterization/](https://tosmartak.github.io/vihiga-tlv-characterization/). Select **Tables** to find an individual table, or **About**, then **Downloads**, for the complete supplementary PDF.
+
+### Implementation and acceptance after approval
+
+Use the same working Word and existing presentation/export entry point. Preserve Abadi, accepted spacing/borders, SVG-only packaging, scientific text, figure/table numbers and Zotero fields. Keep reader-friendly linked labels instead of repeating long table URLs. Refresh Contents, figure/table lists and all remaining page references after reflow. No forced page count, avoidable break, new scientific citation or reference-style change is proposed. Use actual supplementary-caption targets to identify links: season shorthand such as S1 and S2–3 in the existing overview tables is not a supplementary citation. Check no broken native REF/PAGEREF fields, all 95 external destinations, grouped/caption citations, no omitted table/note, print-readable access, hyperlinks in the saved Word, actual layout and preservation of owner adjustments. Team Methods inputs remain separate and unfilled. The team-review package is the revised Word, existing supplementary PDF and live companion URL; the main draft stays local while the website retains Publication forthcoming. Record final page count only after proof. The C247 proposal is not an edited-document layout proof.
+
 ## C246. Public catalogue package and supplementary links
 
 **Published and verified.** [Catalogue](https://tosmartak.github.io/vihiga-tlv-characterization/) · [Complete supplementary PDF](https://tosmartak.github.io/vihiga-tlv-characterization/downloads/vihiga-tlv-catalogue-supplement-revised-print.pdf) · [Supplementary Table S1](https://tosmartak.github.io/vihiga-tlv-characterization/#view=tables&table=S1) · [Supplementary Table S95](https://tosmartak.github.io/vihiga-tlv-characterization/#view=tables&table=S95). These live HTTPS links, all 95 supplementary targets and the other 72 online main tables are verified. Use the same pattern for the later Word/PDF integration, retaining S numbering and offline evidence. The current Word remains unchanged.

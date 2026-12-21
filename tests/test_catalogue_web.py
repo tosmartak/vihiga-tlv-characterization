@@ -22,7 +22,7 @@ from lxml import etree as E, html
 def verify(prototype, evidence):
     root = Path.cwd()
     sys.path.insert(0, str(root / 'scripts/04-analysis'))
-    from catalogue_web import build_web_prototype, SOURCE, SOURCE_HASH, TOPICS, TABLE_KEYS, FIGURE_NUMBERS
+    from catalogue_web import build_web_prototype, report_nodes, SOURCE, SOURCE_HASH, EDITORIAL_SOURCE_HASH, TOPICS, TABLE_KEYS, FIGURE_NUMBERS
     payload = (prototype / 'data.js').read_text(encoding='utf-8')
     data = json.loads(payload.removeprefix('window.TLV=').strip().removesuffix(';'))
     source = json.loads(evidence.read_text(encoding='utf-8'))
@@ -183,7 +183,10 @@ def verify(prototype, evidence):
     script=(prototype/'app.js').read_text(encoding='utf-8')
     assert "state.crop==='Crotalaria'?'Individual observations are nested within beds. Leaves, pods measured for dimensions, plants assessed for pod counts and pods sampled for seed counts form separate collections." in script
     c=data['crops']['Ethiopian kales']
-    assert sum(map(len,c['report'].values()))==89
+    # C252 preserves the owner's paragraph consolidations. Protect all words
+    # within every theme instead of treating paragraph count as coverage.
+    joined={k:re.sub(r'\s+',' ',' '.join(v)).strip()for k,v in c['report'].items()}
+    assert sha256(json.dumps(joined,sort_keys=True,ensure_ascii=False).encode('utf-8')).hexdigest()=='3955af7ffe6cd5879a46944072f280d278472189464ecfd06efecfeef5fab93c'
     assert {r['entry_name'] for r in c['beds']}=={'Brassica carinata GBK 054178M1'}
     assert {k:len(v) for k,v in c['samples'].items()}=={'leaf_samples':180,'stalk_samples':120,'fruit_slq_samples':180,'plant_samples':180,'seed_bearing_unit_samples':180}
     assert 'Light-green' not in c['descriptors']['stalk_color']['choices']['1']
@@ -329,10 +332,8 @@ def verify(prototype, evidence):
         for r in syn[name]:
             vals=[b[metric] for b in data['crops'][r['crop']]['beds'] if r['entry']=='All entries' or b['entry_name']==r['entry']]
             assert r['n']==len(vals) and math.isclose(r['value'],median(vals)) and r['low']==min(vals) and r['high']==max(vals)
-    with ZipFile(root / SOURCE) as z:
-        doc = E.fromstring(z.read('word/document.xml'))
     ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
-    nodes = list(doc.find('w:body', ns))
+    nodes = report_nodes(root / SOURCE)
     flatten = lambda s: re.sub(r'\s+', '', s)
     checked = []
     for i, p in enumerate(nodes):
@@ -348,7 +349,7 @@ def verify(prototype, evidence):
         assert flatten(source_text) == flatten(actual_text), 'Table text changed: ' + key
         checked.append(key)
     assert len(checked) == 167
-    assert sha256((root / SOURCE).read_bytes()).hexdigest() == SOURCE_HASH
+    assert sha256((root / SOURCE).read_bytes()).hexdigest() in {SOURCE_HASH,EDITORIAL_SOURCE_HASH}
     for f in data['figures']:
         for kind in ['svg', 'png']: assert (root / 'outputs/catalogue/interactive' / f[kind]).resolve().is_file()
         assert f['caption']

@@ -2454,6 +2454,10 @@ if __name__=='__main__':
     parser.add_argument('--web-evidence',type=Path,help='Governed R display export from catalogue.R --web-prototype-evidence')
     parser.add_argument('--pages-package',type=Path,metavar='WEB_FOLDER',help='Package the verified local dashboard and approved supplementary PDF for GitHub Pages')
     parser.add_argument('--move-exhibit-lists-front',action='store_true',help='Move the existing native figure and complete table lists immediately after Contents without recreating their entries')
+    parser.add_argument('--integrate-online-supplement',action='store_true',help='Link the approved supplementary citations/index to the live catalogue and add the accepted reader guidance')
+    parser.add_argument('--finalize-catalogue-navigation',action='store_true',help='Apply the approved aligned navigation, closing supplementary index and fresh-page Introduction')
+    parser.add_argument('--flow-catalogue-tables',action='store_true',help='Allow catalogue tables to continue at row boundaries with repeated native column headers')
+    parser.add_argument('--match-caption-notes',action='store_true',help='Match explanatory notes in Figures 74–181 to the owner-formatted Figure 73')
     parser.add_argument('--native-autofit-source',type=Path,help='Private copy saved after native Word AutoFit to Contents; only table sizing properties are transferred')
     parser.add_argument('--layout-move-evidence',type=Path,help='Source-hash-matched native Word page-gap receipt for bounded text placement refinements')
     parser.add_argument('--revise-use-limits',action='store_true',help='Integrate the approved Section 5, revised Table 73 and native Contents/reference targets')
@@ -2554,6 +2558,22 @@ if __name__=='__main__':
         raise SystemExit
     if not folder.resolve().is_relative_to(OUT.resolve()):
         parser.error('The destination must be inside TLV_CATALOGUE_BUILD.')
+    if args.flow_catalogue_tables:
+        from catalogue_presentation import flow_catalogue_tables
+        flow_catalogue_tables(source_path,folder)
+        raise SystemExit
+    if args.match_caption_notes:
+        from catalogue_presentation import match_caption_notes
+        match_caption_notes(source_path,folder)
+        raise SystemExit
+    if args.finalize_catalogue_navigation:
+        from catalogue_presentation import finalize_catalogue_navigation
+        finalize_catalogue_navigation(source_path,folder)
+        raise SystemExit
+    if args.integrate_online_supplement:
+        from catalogue_presentation import integrate_online_supplement
+        integrate_online_supplement(source_path,folder)
+        raise SystemExit
     if args.move_exhibit_lists_front:
         from catalogue_presentation import move_exhibit_lists_front
         move_exhibit_lists_front(source_path,folder)

@@ -26,6 +26,16 @@
       "sha256": "fe6a67ec9b380b16a6de757f68bfc0895df27a220cd4f2f4867f36e6b429f7f6"
     },
     {
+      "path": "assets/favicon.ico",
+      "bytes": 5376,
+      "sha256": "018fbea65aca28f1c78c8e5c49bd03d195f37c3bd16597f372f5f98eede6da93"
+    },
+    {
+      "path": "assets/favicon.svg",
+      "bytes": 316,
+      "sha256": "dfcb94a1b3c911dc51e4a1fa205574593d55251dcd9b3e8c5d68e1a72d52c255"
+    },
+    {
       "path": "data.js",
       "bytes": 12377626,
       "sha256": "522aedc81b7cdd998aba959e7551e1a2eec7f75785238c9f81625025a8f713d9"
@@ -1847,8 +1857,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 736,
-      "sha256": "c99e9cc830986d9c42286a772ae9e068e938f18068cb6bea12052932ca6c7444"
+      "bytes": 873,
+      "sha256": "224caed3900fcd27cd98213449b9a31d3f39bf052322a04e3628688ec4fc16f7"
     }
   ],
   "table_links": {

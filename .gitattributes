@@ -21,3 +21,6 @@
 # Preserve the exact bytes checked in the public release manifest on every OS.
 /site/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 
+# Keep the shared favicon source identical to the deployed SVG on every OS.
+/scripts/04-analysis/catalogue-assets/favicon.svg text eol=lf
+

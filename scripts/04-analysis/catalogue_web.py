@@ -17,6 +17,25 @@ W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 N = {'w': W}
 SOURCE = 'outputs/catalogue/revision/print-proof/vihiga-tlv-catalogue-revised.docx'
 SOURCE_HASH = '5d0159f919e935320525f5d165b649902417e5571dad02acabcc30baa78e6dea'
+# The public browser payload retains its verified scientific-source hash.
+# C248 changes reader navigation and separates the existing supplement only.
+EDITORIAL_SOURCE_HASH = '22e1c2c7b27e2f679ce4a7638ea6b96d20c9a0b9fddddff3e2a16d9e78fec258'
+SUPPLEMENT_SOURCE = 'outputs/catalogue/revision/print-proof/vihiga-tlv-catalogue-supplement-revised.docx'
+SUPPLEMENT_HASH = '70e1bec011b1b0b9760e42da465a112f82f28fb1b6243010aec7f201f7d2cd5f'
+
+
+def report_nodes(source):
+    """Read the reviewed scientific tables from combined or separated sources."""
+    payload=Path(source).read_bytes();digest=sha256(payload).hexdigest()
+    assert digest in {SOURCE_HASH,EDITORIAL_SOURCE_HASH}, 'The report changed. Review its current content before rebuilding.'
+    with ZipFile(source) as z:doc=E.fromstring(z.read('word/document.xml'))
+    nodes=list(doc.find('w:body',N))[:-1]
+    if digest==EDITORIAL_SOURCE_HASH:
+        supplement=Path(SUPPLEMENT_SOURCE)
+        assert sha256(supplement.read_bytes()).hexdigest()==SUPPLEMENT_HASH,'The separate supplement changed; review it before rebuilding.'
+        with ZipFile(supplement) as z:doc=E.fromstring(z.read('word/document.xml'))
+        nodes.extend(list(doc.find('w:body',N))[:-1])
+    return nodes
 TOPICS = [
     dict(id='overview', title='Characterization overview', section='3.2.1', figures=[2], tables=['9']),
     dict(id='nursery', title='Nursery germination', section='3.2.2', figures=[3], tables=['S1', 'S2']),
@@ -445,7 +464,7 @@ def table_html(table, label):
 def build_web_prototype(source, evidence_path, destination):
     root = Path.cwd();source, destination = Path(source), Path(destination)
     payload = source.read_bytes()
-    assert sha256(payload).hexdigest() == SOURCE_HASH, 'The report changed. Review its current content before rebuilding.'
+    nodes=report_nodes(source)
     assert not destination.exists(), 'Use an unoccupied prototype destination.'
     evidence = json.loads(Path(evidence_path).read_text(encoding='utf-8'))
     assert set(evidence['crops']) == set(CROP_TOPICS)
@@ -484,8 +503,7 @@ def build_web_prototype(source, evidence_path, destination):
         c['name']='African nightshade' if crop=='African Nightshade' else crop
         for m in c['metrics']:
             assert all(m['key'] in b for b in c['beds']), (crop,m['key'])
-    with ZipFile(source) as z: doc = E.fromstring(z.read('word/document.xml'))
-    nodes = list(doc.find('w:body', N));tables = {}
+    tables = {}
     reports = {crop: {t['id']: [] for t in topics} for crop,topics in CROP_TOPICS.items()}
     full_text = ' '.join(text(n) for n in nodes)
     for claim in ['207 of 234 batches (88.5%)', '13 could be separated', 'For every entry, the site with the higher value changed']:
@@ -554,7 +572,7 @@ def build_web_prototype(source, evidence_path, destination):
     for src, target in [('catalogue_web.js', 'app.js'), ('catalogue_web.css', 'app.css')]:
         shutil.copyfile(assets / src, destination / target)
     (destination / 'assets').mkdir()
-    for logo in ['alliance-cgiar.jpg', 'biovision.jpg']:
+    for logo in ['alliance-cgiar.jpg', 'biovision.jpg', 'favicon.svg', 'favicon.ico']:
         shutil.copyfile(assets / 'catalogue-assets' / logo, destination / 'assets' / logo)
     encoded = json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False).replace('</', '<\\/')
     (destination / 'data.js').write_text('window.TLV=' + encoded + ';\n', encoding='utf-8')
@@ -562,10 +580,12 @@ def build_web_prototype(source, evidence_path, destination):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Explore traditional leafy vegetable characteristics across entries, sites and seasons in Vihiga County, Kenya.">
 <title>Vihiga leafy vegetable catalogue</title><link rel="stylesheet" href="app.css">
+<link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <script src="data.js" defer></script><script src="app.js" defer></script></head>
 <body><a class="skip" href="#main">Skip to catalogue</a><div id="app"></div>
 <div id="toast" role="status" aria-live="polite"></div><noscript>This interactive preview requires JavaScript. The written catalogue provides the complete report.</noscript></body></html>''', encoding='utf-8')
-    receipt = dict(source_report_sha256=SOURCE_HASH, source_evidence_sha256=sha256(Path(evidence_path).read_bytes()).hexdigest(),
+    receipt = dict(source_report_sha256=sha256(payload).hexdigest(), scientific_baseline_sha256=SOURCE_HASH, source_evidence_sha256=sha256(Path(evidence_path).read_bytes()).hexdigest(),
         crops={crop:dict(metrics=len(c['metrics']),beds=len(c['beds']),batches=len(c['batches']),daily_records=len(c['days']),descriptors=len(c['descriptors'])) for crop,c in evidence['crops'].items()}, figures=len(figures),
         tables=list(tables), synthesis_topics=len(topics), synthesis_modes=len(syn["modes"]), original_outputs_unchanged=True)
     (destination / 'verification.json').write_text(json.dumps(receipt, indent=2), encoding='utf-8')
@@ -591,7 +611,7 @@ def build_pages_package(prototype, destination):
     pdf = root/'outputs/catalogue/revision/print-proof/vihiga-tlv-catalogue-supplement-revised-print.pdf'
     assert sha256(pdf.read_bytes()).hexdigest() == '550dc146ba60dff4cf12ca1dce9e79eb6a55c89ffc5fe024c21b4f446efc2214'
     inputs = {name:prototype/name for name in ['app.js','app.css','data.js']}
-    inputs.update({f'assets/{name}':prototype/'assets'/name for name in ['alliance-cgiar.jpg','biovision.jpg']})
+    inputs.update({f'assets/{name}':prototype/'assets'/name for name in ['alliance-cgiar.jpg','biovision.jpg','favicon.svg','favicon.ico']})
     inputs['downloads/'+pdf.name] = pdf
     for figure in data['figures']:
         for kind in ['svg','png']:

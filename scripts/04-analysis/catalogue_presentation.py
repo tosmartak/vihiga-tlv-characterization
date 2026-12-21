@@ -50103,6 +50103,16 @@ def cache_reporting_pages_from_word_layout(doc_path, layout_path):
         if paragraph.style.name != "Exhibit index" and not re.fullmatch(r"toc [123]", paragraph.style.name):
             continue
         nodes = paragraph._p.xpath('.//w:fldSimple[starts-with(normalize-space(@w:instr),"PAGEREF ")]|.//w:instrText[contains(.,"PAGEREF ")]')
+        if not nodes and paragraph.style.name == "Exhibit index":
+            # C248: online supplementary titles have external links, not pages.
+            links = paragraph._p.xpath('./w:hyperlink/@r:id')
+            target=doc.part.rels[links[0]].target_ref if len(links)==1 else ''
+            anchor=paragraph._p.xpath('./w:hyperlink/@w:anchor')
+            if anchor and '#'not in target:target+='#'+anchor[0]
+            assert len(links) == 1 and re.fullmatch(
+                r'https://tosmartak\.github\.io/vihiga-tlv-characterization/#view=tables&table=S(?:[1-9]|[1-8][0-9]|9[0-5])',
+                target), paragraph.text
+            continue
         assert len(nodes) == 1, paragraph.text
         node = nodes[0]
         instruction = node.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}instr") or node.text
@@ -51630,3 +51640,466 @@ def move_exhibit_lists_front(source, destination):
     },indent=2),encoding='utf8')
     assert source.read_bytes()==payload
     print('Moved the existing exhibit lists into front matter:',output,flush=True)
+
+
+def integrate_online_supplement(source, destination):
+    """C248: approved live links; scientific content and opaque parts stay exact."""
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from export_catalogue_figures import save_svg_only_package
+    source,destination=Path(source),Path(destination)
+    assert not destination.exists(),'The destination is already occupied.'
+    payload=source.read_bytes()
+    assert sha256(payload).hexdigest()=='5d0159f919e935320525f5d165b649902417e5571dad02acabcc30baa78e6dea','The reviewed owner source changed; inspect before integration.'
+    base='https://tosmartak.github.io/vihiga-tlv-characterization/'
+    pdf=base+'downloads/vihiga-tlv-catalogue-supplement-revised-print.pdf'
+    doc=Document(BytesIO(payload));body=doc.element.body;original=list(body)
+    words=lambda e:''.join(e.xpath('.//w:t/text()'))
+    section=next(e for e in body if words(e)=='Supplementary tables' and e.xpath('./w:pPr/w:pStyle/@w:val')==['Heading1'])
+    start=original.index(section)
+    labels={k:v for k,v in caption_anchors(doc).items()if v.startswith('Supplementary Table S')}
+    assert len(labels)==95
+    numbers={k:int(v.rsplit('S',1)[1])for k,v in labels.items()}
+    supplement=source.with_name('vihiga-tlv-catalogue-supplement-revised.docx')
+    # A private QA source copy may live outside the output folder.
+    if not supplement.exists():
+        supplement=Path('outputs/catalogue/revision/print-proof/vihiga-tlv-catalogue-supplement-revised.docx')
+    separate=Document(supplement)
+    assert [words(e)for e in original[start:-1]]==[words(e)for e in list(separate.element.body)[:-1]],'The complete separate supplement differs.'
+    table_text=[words(t._tbl)for t in doc.tables[:73]]
+    scientific_text=[words(e)for e in original[505:start]]
+    zotero=[etree.tostring(n.getparent())for n in doc.element.xpath('.//w:instrText[contains(.,"ZOTERO")]')]
+    assert len(doc.tables)==168 and len(zotero)==18
+
+    def link_runs(runs,url):
+        h=OxmlElement('w:hyperlink');h.set(qn('r:id'),doc.part.relate_to(url,RT.HYPERLINK,is_external=True))
+        h.set(qn('w:history'),'1')
+        for run in runs:
+            run=deepcopy(run)
+            if run.tag==qn('w:r'):
+                pr=run.find(qn('w:rPr'))
+                if pr is None:pr=OxmlElement('w:rPr');run.insert(0,pr)
+                for tag,value in [('color','1E4D41'),('u','single')]:
+                    node=pr.find(qn('w:'+tag))
+                    if node is None:node=OxmlElement('w:'+tag);pr.append(node)
+                    node.set(qn('w:val'),value)
+            h.append(run)
+        return h
+
+    converted=[]
+    for e in original[:start]:
+        for p in ([e]if e.tag==qn('w:p')else e.xpath('.//w:p')):
+            for code,node in list(active_fields(Paragraph(p,doc._body))):
+                if not code.startswith('REF ')or code.split()[1]not in numbers:continue
+                number=numbers[code.split()[1]];a,b=field_span(p,node);span=list(p)[a:b+1]
+                if node.tag==qn('w:fldSimple'):results=list(node)
+                else:
+                    sep=next(i for i,r in enumerate(span)if r.xpath('./w:fldChar[@w:fldCharType="separate"]'))
+                    results=span[sep+1:-1]
+                before=''.join(words(x)for x in span)
+                assert before and not any(x.xpath('.//w:instrText|.//w:fldChar')for x in results)
+                h=link_runs(results,base+f'#view=tables&table=S{number}')
+                for child in span:p.remove(child)
+                p.insert(a,h);assert words(h)==before
+                converted.append(number)
+            # Some historic short citations already use anchored hyperlinks.
+            for h in p.xpath('./w:hyperlink[@w:anchor]'):
+                anchor=h.get(qn('w:anchor'))
+                if anchor in numbers:
+                    h.attrib.pop(qn('w:anchor'));h.set(qn('r:id'),doc.part.relate_to(base+f'#view=tables&table=S{numbers[anchor]}',RT.HYPERLINK,is_external=True))
+    assert len(converted)==364,(len(converted),sorted(set(range(1,96))-set(converted)))
+    assert [words(t._tbl)for t in doc.tables[:73]]==table_text
+    table_xml=[etree.tostring(t._tbl)for t in doc.tables[:73]]
+
+    entries=[]
+    for e in original[:start]:
+        if e.xpath('./w:pPr/w:pStyle/@w:val')!=['Exhibitindex']:continue
+        fields=list(active_fields(Paragraph(e,doc._body)))
+        relevant=[(code,n)for code,n in fields if code.startswith('PAGEREF ')and code.split()[1]in numbers]
+        if not relevant:continue
+        code,_=relevant[0];n=numbers[code.split()[1]]
+        old=e.xpath('./w:hyperlink');assert len(old)==1
+        h=link_runs(list(old[0]),base+f'#view=tables&table=S{n}')
+        for child in list(e):
+            if child.tag!=qn('w:pPr'):e.remove(child)
+        e.append(h);entries.append((n,e))
+    assert [n for n,_ in entries]==list(range(1,96))
+    group=OxmlElement('w:p');pr=OxmlElement('w:pPr');group.append(pr)
+    st=OxmlElement('w:pStyle');st.set(qn('w:val'),'Heading2');pr.append(st)
+    level=OxmlElement('w:outlineLvl');level.set(qn('w:val'),'9');pr.append(level)
+    group.append(OxmlElement('w:r'));group[-1].append(OxmlElement('w:t'));group[-1][-1].text='Supplementary tables (online)'
+    entries[0][1].addprevious(group)
+
+    guide=original[503];assert words(guide).startswith('Consult the supporting tables for detail.')
+    template=deepcopy(guide);normal_run=deepcopy(template.findall(qn('w:r'))[1])
+    def run(text,bold=False):
+        r=deepcopy(normal_run)
+        for child in list(r):
+            if child.tag!=qn('w:rPr'):r.remove(child)
+        if bold:
+            pr=r.find(qn('w:rPr'))
+            if pr is None:pr=OxmlElement('w:rPr');r.insert(0,pr)
+            pr.append(OxmlElement('w:b'))
+        t=OxmlElement('w:t');t.set(qn('xml:space'),'preserve');t.text=text;r.append(t);return r
+    def paragraph(parts,like=None):
+        p=OxmlElement('w:p')
+        if like is not None and like.find(qn('w:pPr'))is not None:p.append(deepcopy(like.find(qn('w:pPr'))))
+        for text,url,bold in parts:
+            r=run(text,bold);p.append(link_runs([r],url)if url else r)
+        return p
+    replacement=paragraph([
+        ('Consult the supporting tables for detail.',None,True),
+        (" Supplementary Tables S1–S95 provide the detailed counts, dates and numerical summaries behind the comparisons. Their numbers follow first citation in the main text, including figure captions. Select a linked supplementary-table number to open that table online. The ",None,False),
+        ('complete supplementary PDF',pdf,False),
+        (" provides all 95 tables for offline reading. Consult each table's notes for sample counts, seasonal measurement differences and the distinction between true zeros, unassessed observations and inapplicable characteristics.",None,False)],like=guide)
+    # Preserve the owner's original paragraph attributes and its bold lead-in.
+    for child in list(guide):
+        if child.tag!=qn('w:pPr'):guide.remove(child)
+    for child in list(replacement):
+        if child.tag!=qn('w:pPr'):guide.append(child)
+    original[497].append(run(' The lists of figures and tables follow the Contents.'))
+    intro=original[505];assert words(intro)=='1 Introduction'
+    sub=deepcopy(group)
+    sub.xpath('.//w:t')[0].text='Using the online catalogue';intro.addprevious(sub)
+    new=[
+        [('The ',None,False),('online catalogue',base,False),(' provides interactive access to the crop comparisons and supporting tables in this report. Read the report for the complete study findings and interpretation, and use the online catalogue to examine particular entries, sites, seasons and characteristics.',None,False)],
+        [('In ',None,False),('Explore crops',None,True),(', choose a crop and characteristic, then use the entry, site and season filters to set the comparison. Point to a plotted observation or entry name to view its values and sampling details; tap to open the same information on a touch screen. ',None,False),('Data table',None,True),(' displays the values behind the chart. Download controls export the displayed data or chart. The figures in ',None,False),('Original report figures',None,True),(' retain their full original scope when interactive filters change.',None,False)],
+        [('Use ',None,False),('Synthesis',None,True),(' for comparisons across the collection, reading the measurement and sampling notes alongside each display. ',None,False),('Tables',base+'#view=tables',True),(' provides a searchable library of supporting tables. ',None,False),('Supporting evidence',None,True),(' beside each chart opens its full supporting tables; these retain their complete scope when chart filters change. ',None,False),('About',None,True),(' provides study background and the complete supplementary PDF under ',None,False),('Downloads',None,True),('.',None,False)],
+        [('tosmartak.github.io/vihiga-tlv-characterization/',base,False)],
+    ]
+    for parts in new:intro.addprevious(paragraph(parts,like=guide))
+
+    # Delete only the fully reconciled supplementary bodies and retain the
+    # heading's bookmark endpoints and the final section properties.
+    for e in original[start+1:-1]:body.remove(e)
+    # The former 95-table appendix began after a manual page break. Its short
+    # replacement fits below References; retain the bookmark-bearing paragraph.
+    old_breaks=original[start-1].xpath('.//w:br[@w:type="page"]')
+    assert len(old_breaks)==1
+    for node in old_breaks:node.getparent().remove(node)
+    for t in section.xpath('.//w:t'):t.text=t.text.replace('Supplementary tables','Supplementary materials')
+    for e in original[:start]:
+        if e.xpath('./w:pPr/w:pStyle/@w:val')==['TOC1']and words(e).startswith('Supplementary tables'):
+            for t in e.xpath('.//w:t'):
+                if 'Supplementary tables'in(t.text or ''):t.text=t.text.replace('Supplementary tables','Supplementary materials')
+    # These two legacy Contents targets began in empty paragraphs before their
+    # headings. References therefore resolved to the preceding page break.
+    # Move only the point of entry; retain each native name, ID and endpoint.
+    for title in ['References','Supplementary materials']:
+        entry=next(p for p in doc.paragraphs if p.style.name=='toc 1'and p.text.startswith(title))
+        code=next(c for c,_ in active_fields(entry)if c.startswith('PAGEREF '))
+        mark=doc.element.xpath('.//w:bookmarkStart[@w:name="'+code.split()[1]+'"]')[0]
+        heading=next(p._p for p in doc.paragraphs if p.style.name=='Heading 1'and p.text==title)
+        assert not words(mark.getparent())
+        mark.getparent().remove(mark);heading.insert(1 if heading.find(qn('w:pPr'))is not None else 0,mark)
+    for parts in [
+        [('Supplementary Tables S1–S95 contain the detailed counts, dates, numerical summaries and measurement notes supporting this catalogue. Open individual tables through the linked references in the text or the linked titles in the front-matter table list. The ',None,False),('complete supplementary PDF',pdf,False),(' contains all 95 tables and their notes for offline reading.',None,False)],
+        [('Readers using a printed copy can visit ',None,False),('tosmartak.github.io/vihiga-tlv-characterization/',base,False),('. Select ',None,False),('Tables',base+'#view=tables',True),(' to find an individual table, or ',None,False),('About',None,True),(', then ',None,False),('Downloads',None,True),(', for the complete supplementary PDF.',None,False)],
+    ]:body[-1].addprevious(paragraph(parts,like=guide))
+    assert len(doc.tables)==73 and [etree.tostring(t._tbl)for t in doc.tables]==table_xml
+    assert [words(e)for e in original[505:start]]==scientific_text,'Scientific narrative changed.'
+    assert [etree.tostring(n.getparent())for n in doc.element.xpath('.//w:instrText[contains(.,"ZOTERO")]')]==zotero
+    assert not any(code.startswith(('REF ','PAGEREF '))and code.split()[1]in numbers for p in doc.paragraphs for code,_ in active_fields(p))
+    destination.mkdir();output=destination/'source.docx'
+    packing=save_svg_only_package(payload,doc,output)
+    (destination/'integration-verification.json').write_text(json.dumps({
+        'source_sha256':sha256(payload).hexdigest(),'supplementary_REF_links':len(converted),
+        'online_index_titles':len(entries),'main_tables':73,'scientific_figures':181,
+        'all_main_table_text_exact':True,'main_table_changes_only_targeted_links':True,'scientific_visible_text_exact':True,'Zotero_fields_exact':18,
+        'complete_separate_supplement_reconciled':True,'packing':packing,
+        'native_Word_render_and_pagination_required':True,
+    },indent=2),encoding='utf8')
+    assert source.read_bytes()==payload
+    print('Integrated the approved live catalogue navigation:',output,flush=True)
+
+
+def finalize_catalogue_navigation(source, destination):
+    """C250: preserve the owner save while finalizing navigation and packaging."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+    from export_catalogue_figures import save_svg_only_package
+    source,destination=Path(source),Path(destination)
+    assert not destination.exists(),'The destination is already occupied.'
+    payload=source.read_bytes()
+    assert sha256(payload).hexdigest()=='58aed51998787be15abf1170af2754883b5019c8555d736a5dfb95b531db8716','The owner source changed; inspect before editing.'
+    doc=Document(BytesIO(payload));body=doc.element.body
+    words=lambda e:''.join(e.xpath('.//w:t/text()'))
+    tables=[etree.tostring(t._tbl)for t in doc.tables]
+    assert len(tables)==73
+    fields=doc.element.xpath('.//w:instrText/text()|.//w:fldSimple/@w:instr')
+    zotero=[etree.tostring(n.getparent())for n in doc.element.xpath('.//w:instrText[contains(.,"ZOTERO")]')]
+    assert len(zotero)==18
+    original_figure_dimensions=doc.element.xpath('.//wp:inline/wp:extent/@cx|.//wp:inline/wp:extent/@cy')
+    supplementary=[p for p in doc.paragraphs if p.style.name=='Exhibit index'and p.text.startswith('Supplementary Table S')]
+    assert len(supplementary)==95
+    expected='https://tosmartak.github.io/vihiga-tlv-characterization/#view=tables&table=S'
+    links=[]
+    for i,p in enumerate(supplementary,1):
+        h=p._p.xpath('./w:hyperlink');assert len(h)==1
+        target=doc.part.rels[h[0].get(qn('r:id'))].target_ref
+        if h[0].get(qn('w:anchor'))and '#'not in target:target+='#'+h[0].get(qn('w:anchor'))
+        assert target==expected+str(i),(i,target)
+        links.append(etree.tostring(h[0]))
+    group=next(p._p for p in doc.paragraphs if p.text=='Supplementary tables (online)')
+    body.remove(group)
+    for p in supplementary:body.remove(p._p);body[-1].addprevious(p._p)
+    # Reuse the same nodes and exact targets, without a second index.
+    assert [etree.tostring(p._p.xpath('./w:hyperlink')[0])for p in supplementary]==links
+    section=doc.sections[0];width=section.page_width.pt-section.left_margin.pt-section.right_margin.pt
+    supplementary_nodes={p._p for p in supplementary}
+
+    def insert_label_tab(p):
+        full=words(p);match=re.match(r'^(Figure \d+|Table \d+)(\s+)',full);assert match,full
+        a,b=len(match[1]),match.end();nodes=p.xpath('.//w:t');offset=0;inserted=False
+        for node in nodes:
+            value=node.text or '';lo,hi=offset,offset+len(value);offset=hi
+            if hi<=a or lo>=b:continue
+            left=max(0,a-lo);right=min(len(value),b-lo)
+            assert value[left:right].isspace()
+            if not inserted:
+                run=node.getparent();assert run.tag==qn('w:r')
+                node.text=value[:left];tab=OxmlElement('w:tab');at=run.index(node);run.insert(at+1,tab)
+                if value[right:]:
+                    tail=OxmlElement('w:t');tail.set(qn('xml:space'),'preserve');tail.text=value[right:];run.insert(at+2,tail)
+                inserted=True
+            else:node.text=value[:left]+value[right:]
+        assert inserted
+
+    def nav_font(p):
+        for r in p._p.xpath('.//w:r'):
+            pr=r.find(qn('w:rPr'))
+            if pr is None:pr=OxmlElement('w:rPr');r.insert(0,pr)
+            for tag in ['sz','szCs']:
+                n=pr.find(qn('w:'+tag))
+                if n is None:n=OxmlElement('w:'+tag);pr.append(n)
+                n.set(qn('w:val'),'20')
+        pr=p._p.get_or_add_pPr();rpr=pr.find(qn('w:rPr'))
+        if rpr is not None:
+            for n in rpr.findall(qn('w:sz'))+rpr.findall(qn('w:szCs')):n.set(qn('w:val'),'20')
+
+    numbered=0
+    for p in doc.paragraphs:
+        if p.style.name not in ['Exhibit index','toc 1','toc 2','toc 3']:continue
+        nav_font(p);f=p.paragraph_format;f.alignment=WD_ALIGN_PARAGRAPH.LEFT;f.line_spacing=1.05;f.space_after=Pt(3)
+        f.tab_stops.clear_all();f.right_indent=Pt(34)
+        if p.style.name=='Exhibit index':
+            if p._p in supplementary_nodes:
+                f.left_indent=Pt(0);f.first_line_indent=Pt(0);f.right_indent=Pt(0)
+                continue
+            insert_label_tab(p._p);f.left_indent=Pt(54);f.first_line_indent=Pt(-54);f.tab_stops.add_tab_stop(Pt(54));numbered+=1
+        f.tab_stops.add_tab_stop(Pt(width),WD_TAB_ALIGNMENT.RIGHT,WD_TAB_LEADER.DOTS)
+        # clear_all removes direct tabs, but Word still inherits the previous
+        # 490.4 pt stop from Exhibit index. Explicitly clear inherited stops so
+        # long titles cannot select an earlier number column and force a
+        # leader-only continuation line.
+        style=p.style;inherited=set()
+        while style is not None:
+            inherited.update(style.element.xpath('./w:pPr/w:tabs/w:tab/@w:pos'))
+            style=style.base_style
+        tabs=p._p.get_or_add_pPr().find(qn('w:tabs'))
+        for position in sorted(inherited,key=int):
+            if int(position)in [1080,round(width*20)]:continue
+            clear=OxmlElement('w:tab');clear.set(qn('w:val'),'clear');clear.set(qn('w:pos'),position);tabs.insert(0,clear)
+        # Nonbreaking terminal phrases prevent lone season numbers/words while
+        # allowing the rest of each title to wrap naturally.
+        for t in p._p.xpath('.//w:t'):
+            value=t.text or ''
+            value=re.sub(r'Seasons ([123]) and ([123])',lambda m:'Seasons\u00a0'+m[1]+'\u00a0and\u00a0'+m[2],value)
+            if re.search(r'by site and season\s*$',value):value=re.sub(r'by site and season', 'by site\u00a0and\u00a0season',value)
+            t.text=value
+        # The owner's separator includes an ordinary space before the final
+        # page tab. Word can wrap at that space and leave only a leader/number
+        # on the continuation line. Glue the tab to the final title word with
+        # one nonbreaking space; Word then carries real title text with it.
+        page_tab=p._p.xpath('.//w:tab')[-1]
+        before=[]
+        for node in p._p.iter():
+            if node is page_tab:break
+            if node.tag==qn('w:t'):before.append(node)
+        last=next(n for n in reversed(before)if(n.text or '').strip())
+        for node in before[before.index(last)+1:]:
+            assert not(node.text or '').strip();node.text=''
+        last.text=(last.text or '').rstrip()+'\u00a0';last.set(qn('xml:space'),'preserve')
+    assert numbered==254
+    guide=next(p for p in doc.paragraphs if p.text.startswith('Consult the supporting tables for detail.'))
+    guide.add_run(' The linked supplementary titles appear under Supplementary materials at the end of the catalogue.')
+    access=next(p for p in doc.paragraphs if p.text.startswith('Supplementary Tables S1–S95 contain'))
+    changed=False
+    for t in access._p.xpath('.//w:t'):
+        if 'front-matter table list'in(t.text or ''):
+            t.text=t.text.replace('the linked titles in the front-matter table list','the linked titles listed below');changed=True
+    assert changed
+    intro=next(p for p in doc.paragraphs if p.style.name=='Heading 1'and p.text=='1 Introduction')
+    intro.paragraph_format.page_break_before=True
+    # A short Conclusion belongs together; avoid its final paragraph alone on
+    # the next page without inserting another forced page break.
+    conclusion=next(p for p in doc.paragraphs if p.style.name=='Heading 1'and p.text=='6 Conclusion')
+    paragraphs=[];node=conclusion._p.getnext()
+    while node is not None:
+        p=Paragraph(node,doc._body)
+        if p.style.name=='Heading 1':break
+        if words(node).strip():paragraphs.append(p)
+        node=node.getnext()
+    assert len(paragraphs)==4
+    for p in paragraphs[:-1]:p.paragraph_format.keep_with_next=True
+    paragraphs[-1].paragraph_format.keep_with_next=False
+    assert [etree.tostring(t._tbl)for t in doc.tables]==tables
+    assert doc.element.xpath('.//w:instrText/text()|.//w:fldSimple/@w:instr')==fields
+    assert [etree.tostring(n.getparent())for n in doc.element.xpath('.//w:instrText[contains(.,"ZOTERO")]')]==zotero
+    assert doc.element.xpath('.//wp:inline/wp:extent/@cx|.//wp:inline/wp:extent/@cy')==original_figure_dimensions
+    destination.mkdir();output=destination/'source.docx'
+    packing=save_svg_only_package(payload,doc,output)
+    (destination/'navigation-verification.json').write_text(json.dumps({
+        'source_sha256':sha256(payload).hexdigest(),'moved_existing_supplementary_title_nodes':95,
+        'main_exhibit_entries_aligned':numbered,'navigation_font_pt':10,'page_number_reservation_pt':34,
+        'actual_text_width_pt':width,'Introduction_starts_new_page':True,
+        'Conclusion_four_paragraphs_kept_together':True,'main_table_XML_exact':73,
+        'Zotero_field_runs_exact':18,'all_original_field_codes_exact':True,
+        'all_figure_dimensions_exact':True,'packing':packing,
+        'native_Word_proof_and_page_cache_required':True,
+    },indent=2),encoding='utf-8')
+    assert source.read_bytes()==payload
+    print('Finalized approved catalogue navigation:',output,flush=True)
+
+
+def apply_report_table_flow(doc):
+    """C251: row-level pagination with native repeating column headers.
+
+    Apply after table creation/refinement so older keep-whole helpers cannot
+    silently restore a whole-table keep chain in the current report.
+    """
+    changes=[]
+    for number,table in enumerate(doc.tables,1):
+        node=table._tbl;rows=node.findall(qn('w:tr'));columns=len(node.tblGrid.gridCol_lst)
+        caption=node.getprevious();assert visible(caption).startswith(f'Table {number} ')
+        assert not node.xpath('./w:tblPr/w:tblpPr'),'Review floating tables before pagination.'
+        headers=[i for i,row in enumerate(rows)if row.xpath('./w:trPr/w:tblHeader[not(@w:val="0" or @w:val="false")]')]
+        added=not headers
+        if added:
+            first=[visible(c)for c in rows[0].findall(qn('w:tc'))]
+            assert first[0]=='Characteristic' and len(first)==columns,first
+            headers=[0]
+        assert headers==list(range(len(headers)))
+        # Word can omit text from a vertically merged cell when repeating a
+        # two-row header. Retain its text and widths in the top header cell,
+        # but remove header-only vertical merges so every label repeats.
+        header_merges=0
+        if len(headers)>1:
+            for h in headers:
+                for merge in list(rows[h].xpath('./w:tc/w:tcPr/w:vMerge')):
+                    pr=merge.getparent()
+                    if h and merge.get(qn('w:val'))!='restart' and pr.find(qn('w:shd')) is None:
+                        cell=pr.getparent();offset=0
+                        for c in rows[h].findall(qn('w:tc')):
+                            if c is cell:break
+                            offset+=int((c.xpath('./w:tcPr/w:gridSpan/@w:val')or['1'])[0])
+                        at=0;above=None
+                        for c in rows[h-1].findall(qn('w:tc')):
+                            at+=int((c.xpath('./w:tcPr/w:gridSpan/@w:val')or['1'])[0])
+                            if at>offset:above=c.find(qn('w:tcPr'));break
+                        shade=above.find(qn('w:shd'))if above is not None else None
+                        if shade is not None:pr.append(deepcopy(shade))
+                    merge.getparent().remove(merge);header_merges+=1
+        bands=[]
+        for i,row in enumerate(rows[:-1]):
+            cells=row.findall(qn('w:tc'))
+            if i not in headers and len(cells)==1 and int((cells[0].xpath('./w:tcPr/w:gridSpan/@w:val')or['1'])[0])==columns:bands.append(i)
+        final_cells=rows[-1].findall(qn('w:tc'))
+        note=len(final_cells)==1 and int((final_cells[0].xpath('./w:tcPr/w:gridSpan/@w:val')or['1'])[0])==columns
+        keep=set(headers)|set(bands)
+        # A two-entry metric block needs its unit-bearing band on the same
+        # page. Larger comparisons remain free to flow at row boundaries.
+        for j,start in enumerate(bands):
+            end=bands[j+1]if j+1<len(bands)else len(rows)-(1 if note else 0)
+            if end-start<=3:keep.update(range(start,end-1))
+        if note:keep.add(len(rows)-2)
+        old_true=0
+        for i,row in enumerate(rows):
+            pr=row.get_or_add_trPr()
+            for old in list(pr.findall(qn('w:tblHeader'))):pr.remove(old)
+            if i in headers:pr.append(OxmlElement('w:tblHeader'))
+            no_split=pr.find(qn('w:cantSplit'))
+            if no_split is None:no_split=OxmlElement('w:cantSplit');pr.append(no_split)
+            no_split.set(qn('w:val'),'1')
+            for element in row.xpath('.//w:p'):
+                p=Paragraph(element,doc._body)
+                if p.paragraph_format.keep_with_next:old_true+=1
+                p.paragraph_format.keep_with_next=i in keep
+                p.paragraph_format.page_break_before=False
+                for br in list(element.xpath('.//w:br[@w:type="page"]')):br.getparent().remove(br)
+        cap=Paragraph(caption,doc._body)
+        cap.paragraph_format.keep_with_next=True;cap.paragraph_format.keep_together=True;cap.paragraph_format.page_break_before=False
+        assert len(rows)-1 not in keep,'The table end must not pull following prose.'
+        assert len(keep)<len(rows)-1,'A whole-table keep chain remains.'
+        changes.append({'table':number,'rows':len(rows),'header_rows':len(headers),'missing_header_flag_added':added,'header_only_vertical_merge_nodes_removed':header_merges,'former_keep_next_paragraphs':old_true,'rows_kept_with_next':sorted(keep),'independent_data_rows':len(rows)-len(keep),'notes_attached_to_last_data_row':note})
+    return changes
+
+
+def flow_catalogue_tables(source,destination):
+    """C251: owner-approved global table-flow correction in the same report."""
+    from export_catalogue_figures import save_svg_only_package
+    source,destination=Path(source),Path(destination)
+    assert not destination.exists(),'The destination is already occupied.'
+    payload=source.read_bytes()
+    assert sha256(payload).hexdigest()=='76966bd3abe649b8339f38c0d87d692b3d1c9a8152d835dda34cae5f300d3751','The owner source changed; review it before editing.'
+    doc=Document(BytesIO(payload));body_text=[visible(n)for n in doc.element.body]
+    fields=doc.element.xpath('.//w:instrText/text()|.//w:fldSimple/@w:instr')
+    zotero=[etree.tostring(n.getparent())for n in doc.element.xpath('.//w:instrText[contains(.,"ZOTERO")]')]
+    assert len(doc.tables)==73 and len(zotero)==18
+    dimensions=doc.element.xpath('.//wp:inline/wp:extent/@cx|.//wp:inline/wp:extent/@cy')
+    changes=apply_report_table_flow(doc)
+    assert [visible(n)for n in doc.element.body]==body_text
+    assert doc.element.xpath('.//w:instrText/text()|.//w:fldSimple/@w:instr')==fields
+    assert [etree.tostring(n.getparent())for n in doc.element.xpath('.//w:instrText[contains(.,"ZOTERO")]')]==zotero
+    assert doc.element.xpath('.//wp:inline/wp:extent/@cx|.//wp:inline/wp:extent/@cy')==dimensions
+    destination.mkdir();output=destination/'source.docx';packing=save_svg_only_package(payload,doc,output)
+    (destination/'table-flow-verification.json').write_text(json.dumps({'source_sha256':sha256(payload).hexdigest(),'tables':changes,'all_body_text_and_values_exact':True,'native_fields_and_Zotero_exact':True,'figure_dimensions_exact':True,'packing':packing,'native_Word_pagination_and_continuation_header_review_required':True},indent=2),encoding='utf-8')
+    assert source.read_bytes()==payload
+    print('Applied row-level flow to all 73 catalogue tables:',output,flush=True)
+
+
+def apply_caption_note_format(doc,first=74,last=181):
+    """C252: inherit Caption colour for plain notes, retaining linked text."""
+    captions={int(m[1]):p for p in doc.paragraphs if p.style.name=='Caption' and(m:=re.match(r'^Figure (\d+)\s',p.text))}
+    assert set(captions)==set(range(1,182))
+    assert doc.styles['Caption'].font.color.rgb==RGBColor.from_string('47655C')
+    def notes(p):
+        children=list(p._p)
+        stops=[i for i,n in enumerate(children)if n.tag==qn('w:r')and visible(n)=='. ']
+        assert stops,'Review the figure title/note boundary.'
+        for child in children[stops[0]+1:]:
+            for run in ([child]if child.tag==qn('w:r')else child.iter(qn('w:r'))):
+                if list(run.iter(qn('w:t'))):yield run
+    model=list(notes(captions[73]));assert model
+    assert all(r.find(qn('w:rPr')+'/'+qn('w:color'))is None for r in model)
+    assert all(r.find(qn('w:rPr')+'/'+qn('w:sz')).get(qn('w:val'))=='19'for r in model)
+    result=[]
+    for number in range(first,last+1):
+        count=0;linked=0
+        for run in notes(captions[number]):
+            pr=run.find(qn('w:rPr'));assert pr is not None
+            size=pr.find(qn('w:sz'));assert size is not None and size.get(qn('w:val'))=='19'
+            colour=pr.find(qn('w:color'))
+            if colour is not None:
+                value=colour.get(qn('w:val'));assert value in ['000000','1E4D41'],value
+                if value=='000000':pr.remove(colour);count+=1
+                else:linked+=1 # Existing green, underlined supporting-table links.
+        result.append({'figure':number,'plain_note_run_colours_inherited':count,'linked_runs_preserved':linked,'note_size_pt':9.5})
+    return result
+
+
+def match_caption_notes(source,destination):
+    """C252: preserve the owner save and extend its note formatting only."""
+    from export_catalogue_figures import save_svg_only_package
+    source,destination=Path(source),Path(destination)
+    assert not destination.exists(),'The destination is already occupied.'
+    payload=source.read_bytes()
+    assert sha256(payload).hexdigest()=='2195ae01f1d182d814b6b689dbb31f9636a324cbfd279a7e678b7f2012cd0e3a','The owner source changed; review it before editing.'
+    doc=Document(BytesIO(payload));texts=[visible(n)for n in doc.element.body]
+    before=doc.element.xpath('.//w:instrText/text()|.//w:fldSimple/@w:instr')
+    changes=apply_caption_note_format(doc)
+    assert [visible(n)for n in doc.element.body]==texts
+    assert doc.element.xpath('.//w:instrText/text()|.//w:fldSimple/@w:instr')==before
+    destination.mkdir();output=destination/'source.docx';packing=save_svg_only_package(payload,doc,output)
+    record={'source_sha256':sha256(payload).hexdigest(),'figures':changes,'all_visible_text_and_fields_exact':True,'note_colour_inherited':'47655C','note_size_pt':9.5,'packing':packing}
+    (destination/'caption-notes-verification.json').write_text(json.dumps(record,indent=2),encoding='utf-8')
+    assert source.read_bytes()==payload
+    print('Matched explanatory note formatting in Figures 74–181:',output,flush=True)
