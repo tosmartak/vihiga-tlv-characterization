@@ -571,3 +571,50 @@ def build_web_prototype(source, evidence_path, destination):
     (destination / 'verification.json').write_text(json.dumps(receipt, indent=2), encoding='utf-8')
     assert source.read_bytes() == payload
     print(json.dumps(receipt))
+
+
+def build_pages_package(prototype, destination):
+    """Publish only the approved browser payload, artwork, logos and supplement."""
+    import runpy
+    from tempfile import TemporaryDirectory
+    prototype, destination = Path(prototype).resolve(), Path(destination).resolve()
+    root = Path(__file__).resolve().parents[2]
+    assert prototype == root/'outputs/catalogue/interactive', 'Use the verified local dashboard.'
+    assert not destination.exists(), 'Do not overwrite an existing verified package.'
+    assert destination.parent.is_dir(), 'The package parent must already exist.'
+    data_bytes = (prototype/'data.js').read_bytes()
+    data = json.loads(data_bytes.decode('utf-8').removeprefix('window.TLV=').strip().removesuffix(';'))
+    assert data['report_sha256'] == SOURCE_HASH and len(data['figures']) == 181
+    assert set(data['tables']) == TABLE_KEYS
+    for source_name, installed_name in [('catalogue_web.js','app.js'),('catalogue_web.css','app.css')]:
+        assert (Path(__file__).parent/source_name).read_bytes() == (prototype/installed_name).read_bytes(), 'Rebuild the local dashboard before packaging.'
+    pdf = root/'outputs/catalogue/revision/print-proof/vihiga-tlv-catalogue-supplement-revised-print.pdf'
+    assert sha256(pdf.read_bytes()).hexdigest() == '550dc146ba60dff4cf12ca1dce9e79eb6a55c89ffc5fe024c21b4f446efc2214'
+    inputs = {name:prototype/name for name in ['app.js','app.css','data.js']}
+    inputs.update({f'assets/{name}':prototype/'assets'/name for name in ['alliance-cgiar.jpg','biovision.jpg']})
+    inputs['downloads/'+pdf.name] = pdf
+    for figure in data['figures']:
+        for kind in ['svg','png']:
+            relative = figure[kind]
+            assert relative.startswith('../figures/crop-comparisons/') and '..' not in relative[3:].split('/')
+            inputs[relative[3:]] = prototype/relative
+    with TemporaryDirectory(prefix='tlv-pages-',dir=destination.parent) as temporary:
+        stage = Path(temporary)
+        for name, source in inputs.items():
+            assert source.is_file() and not source.is_symlink(), str(source)
+            target = stage/name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(source,target)
+            assert sha256(target.read_bytes()).digest() == sha256(source.read_bytes()).digest()
+        markup = (prototype/'index.html').read_text(encoding='utf-8')
+        assert '<html lang="en">' in markup
+        markup = markup.replace('<html lang="en">','<html lang="en" data-release="public">').replace('This interactive preview requires JavaScript.','This interactive catalogue requires JavaScript.')
+        (stage/'index.html').write_text(markup,encoding='utf-8')
+        (stage/'.nojekyll').write_text('',encoding='utf-8')
+        assets = [dict(path=p.relative_to(stage).as_posix(),bytes=p.stat().st_size,sha256=sha256(p.read_bytes()).hexdigest()) for p in sorted(stage.rglob('*')) if p.is_file()]
+        manifest = dict(dataset_version=data['freeze'],report_sha256=SOURCE_HASH,data_sha256=sha256(data_bytes).hexdigest(),figures=181,supplementary_tables=95,assets=assets,table_links={k:'#view=tables&table='+k for k in data['tables']})
+        (stage/'release-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
+        validator = runpy.run_path(str(root/'tests/test_pages_package.py'))['verify_package']
+        receipt = validator(stage)
+        stage.rename(destination)
+    print(json.dumps(receipt))

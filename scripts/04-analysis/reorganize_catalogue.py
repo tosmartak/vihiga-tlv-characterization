@@ -2452,6 +2452,7 @@ if __name__=='__main__':
     parser.add_argument('--refine-owner-layout',action='store_true',help='Preserve the owner-edited report while applying native table autofit geometry, centred figures and continuous caption notes')
     parser.add_argument('--web-prototype',action='store_true',help='Build the approved local African nightshade and Amaranth interactive companion without changing the report or historical HTML')
     parser.add_argument('--web-evidence',type=Path,help='Governed R display export from catalogue.R --web-prototype-evidence')
+    parser.add_argument('--pages-package',type=Path,metavar='WEB_FOLDER',help='Package the verified local dashboard and approved supplementary PDF for GitHub Pages')
     parser.add_argument('--move-exhibit-lists-front',action='store_true',help='Move the existing native figure and complete table lists immediately after Contents without recreating their entries')
     parser.add_argument('--native-autofit-source',type=Path,help='Private copy saved after native Word AutoFit to Contents; only table sizing properties are transferred')
     parser.add_argument('--layout-move-evidence',type=Path,help='Source-hash-matched native Word page-gap receipt for bounded text placement refinements')
@@ -2540,6 +2541,11 @@ if __name__=='__main__':
     args=parser.parse_args()
     source_path=args.source
     folder=args.destination or OUT/('pilot-revised' if args.pilot else 'review')
+    if args.pages_package:
+        if not args.destination:parser.error('Pages packaging requires an explicit unoccupied --destination.')
+        from catalogue_web import build_pages_package
+        build_pages_package(args.pages_package,folder)
+        raise SystemExit
     if args.web_prototype:
         if not args.web_evidence or not args.destination:
             parser.error('The local web prototype requires --web-evidence and an explicit unoccupied --destination.')
