@@ -2,7 +2,9 @@
 
 This repository supports the reproducible management, quality assurance, harmonization, analysis, and reporting of a three-season field characterization study of traditional leafy vegetables (TLVs) conducted in Vihiga County, Kenya.
 
-**GitHub Pages publication, C246, 2026-12-21.** Publication of this repository, including its reviewed history, and the interactive catalogue is approved. The dedicated [website package](site/index.html) contains only browser-ready observations, original figure files, partner artwork and the complete supplementary PDF. The deployment workflow publishes that folder alone. Editable Word files, analytical Excel/RDS datasets, the Excel dictionary and audit outputs stay local. Publication and live verification are recorded in [C246](implementations.md#c246-public-repository-and-github-pages-publication).
+**Interactive catalogue:** [Explore the catalogue](https://tosmartak.github.io/vihiga-tlv-characterization/) · [Supporting tables](https://tosmartak.github.io/vihiga-tlv-characterization/#view=tables) · [Complete supplementary PDF](https://tosmartak.github.io/vihiga-tlv-characterization/downloads/vihiga-tlv-catalogue-supplement-revised-print.pdf).
+
+The public companion covers all eight crops, 39 entries and the comparative synthesis. Main catalogue publication is forthcoming. The repository and its reviewed history are public; Pages serves only the verified `site/` package. Editable Word files, analytical Excel/RDS datasets, the Excel dictionary and audit outputs remain local. [Publication and verification](implementations.md#c246-public-repository-and-github-pages-publication).
 
 The study evaluates species- and entry-level variation across establishment, phenology, vegetative morphology, reproductive traits, seed characteristics, and post-harvest seed traits. It also examines how consistently these characteristics are expressed across locations and seasons.
 
@@ -12,7 +14,7 @@ The study evaluates species- and entry-level variation across establishment, phe
 
 ## Study at a glance
 
-**Publication decision, 2026-12-21.** The current repository and its reviewed history are approved for public visibility. GitHub Pages will serve the dedicated verified website package, including the complete supplementary PDF and exact table links. The earlier [repository assessment](docs/data-management.md#public-repository-assessment-2026-12-21) remains the dated evidence supporting this decision. [C246 execution](implementations.md#c246-public-repository-and-github-pages-publication).
+**Published, 2026-12-21.** This repository and its reviewed history are public. GitHub Pages serves the verified website package, including the complete supplementary PDF and exact table links. The earlier [repository assessment](docs/data-management.md#public-repository-assessment-2026-12-21) remains the dated evidence supporting this decision. [C246 execution](implementations.md#c246-public-repository-and-github-pages-publication).
 
 | Component | Design |
 |---|---|
@@ -87,7 +89,7 @@ The Season 1 XLSForm and the later-season form store selected traits at differen
 
 ```text
 .
-├── .github/                 # Issue and pull-request templates
+├── .github/                 # Templates and verified Pages deployment workflow
 ├── data/
 │   ├── raw/                 # Immutable source exports, ignored by Git
 │   ├── interim/             # Intermediate files, ignored by Git
@@ -111,7 +113,8 @@ The Season 1 XLSForm and the later-season form store selected traits at differen
 │   ├── 02-audit/
 │   ├── 03-harmonise/        # Integrated cleaning, features and dictionary build
 │   └── 04-analysis/         # Planned one entry point per approved output
-├── outputs/                 # Regenerable outputs, ignored by Git
+├── outputs/                 # Regenerable local outputs, ignored by Git
+├── site/                    # Approved public website, figures and supplementary PDF
 ├── tests/                   # Automated checks for identifiers, ranges, and outputs
 ├── .gitattributes
 ├── .gitignore
