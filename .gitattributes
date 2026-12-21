@@ -19,5 +19,5 @@
 *.zip binary
 
 # Preserve the exact bytes checked in the public release manifest on every OS.
-/site/** -text
+/site/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
 
