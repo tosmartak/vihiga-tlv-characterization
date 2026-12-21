@@ -1,6 +1,6 @@
 # Agent instructions: Vihiga TLV characterization
 
-Last updated: 2026-11-06
+Last updated: 2026-12-04
 
 ## 1. Purpose and read order
 
@@ -16,6 +16,16 @@ At the start of a task:
 6. Read the latest relevant entry in `implementations.md` to establish what was actually run and verified.
 
 Do not rely on chat memory when a current project document or source file can establish the fact. Resolve contradictions using dated, verified evidence and Tosin's latest explicit instruction. Do not silently treat proposals as decisions or old notes as current results.
+
+### Carry documented learning into every task
+
+- Before starting each task or moving to the next section, consult the working agreement and relevant lessons in `Brains.md`, the current gate in `PLANS.md`, the latest applicable verified entry in `implementations.md`, and the owning subject document. Reading these files is required; applying their decisions to the actual deliverable is also required.
+- Turn the applicable lessons and prior corrections into explicit acceptance checks before editing. Reuse the verified implementation that established the accepted result. Check the actual current source against that result so an intervening save or edit does not silently restore a previously rejected condition.
+- Preserve approved improvements across subsequent revisions. Do not regress narrative depth, observation-unit definitions, numeric precision, figure typography, SVG-only Word packaging, caption/reference conventions, table notes or file organization while making an unrelated change. Verify the saved package and rendered output, rather than treating a successful script run or a prior checkpoint as proof of continued compliance.
+- Reuse the shared publication export instead of creating a different saving path for a new figure. The established figure exporter owns native SVG insertion and lossless Word compression; the shared presentation helpers own report-size typography and display precision. Inspect the actual input for reintroduced raster fallbacks or uncompressed media, and enforce the approved format again before delivery. Check effective text size through nested SVG transforms and in the Word proof, not merely a font-size attribute or a self-reported style flag.
+- Narratives must explain the findings in each table or figure with relevant numbers, comparisons and their meaning. A description of how to read an exhibit is not a substitute for interpretation of its results. Define categorical percentages by their actual observation unit and denominator.
+- When a repeated issue is discovered, record the failure, its cause, the corrected method and the verification in `implementations.md`; update the reusable lesson in `Brains.md` and the owning workflow or plan. Add a focused check that would catch its recurrence. Do not present an output as ready while a known applicable acceptance check fails.
+- At handoff, identify the relevant implementation record and any remaining limitation. Do not ask Tosin to repeat a settled preference or approve a routine correction already authorized by these documented decisions.
 
 For unclear scientific meaning, source identity, response encoding or study practice, inspect the actual seasonal questionnaire's full variable role, including hints, choices/filters, relevance, constraints/calculations and inherited repeats, alongside the matching export, existing code and documented confirmations. Ask Tosin before adopting a substantial scientific interpretation that remains unclear. Record genuine unresolved issues; do not assume an answer or reopen a settled decision merely because its wording is not repeated everywhere. Standard minor operations under documented approvals do not need repeated permission; record their assumptions/implementation. For multiselects, validate against the actual choice list and filters every time, rather than treating punctuation alone as evidence of separate options.
 

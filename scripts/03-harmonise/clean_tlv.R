@@ -1,6 +1,9 @@
 # Vihiga TLV: one governed cleaning, feature and dictionary build.
 # Raw exports are immutable. Scientific rules: docs/data-cleaning-decisions.md.
-# Run from this checkout: Rscript --vanilla scripts/03-harmonise/clean_tlv.R
+# Run from this checkout: Rscript --vanilla scripts/03-harmonise/clean_tlv.R --candidate
+
+if (sys.nframe() == 0L && !identical(commandArgs(TRUE), "--candidate"))
+  stop("Use --candidate. This cleaner only writes isolated candidate artifacts and cannot publish a scientific release.", call.=FALSE)
 
 tlv_root <- function() {
   a <- grep("^--file=", commandArgs(FALSE), value=TRUE)
@@ -1246,9 +1249,9 @@ publish_candidate <- function(e,dictionary) {
   # outputs are backed up and restored if any installation step fails.
   stage<-tempfile("tlv-build-");dir.create(stage)
   on.exit(if(!file.exists(file.path(stage,"previous/RECOVERY_REQUIRED")))unlink(stage,recursive=TRUE),add=TRUE)
-  relative<-c(data="data/processed/tlv_analysis_ready.rds",excel="data/processed/tlv_analysis_ready.xlsx",processing="data/interim/tlv_processing_record.rds",
-    xlsx="metadata/data-dictionary/tlv_dictionary.xlsx",json="metadata/data-dictionary/tlv_dictionary.json",
-    manifest="metadata/provenance/tlv_release_manifest.json")
+  relative<-file.path("outputs/clean-candidate",c("tlv_analysis_ready.rds","tlv_analysis_ready.xlsx","tlv_processing_record.rds",
+    "tlv_dictionary.xlsx","tlv_dictionary.json","tlv_candidate_manifest.json"))
+  names(relative)<-c("data","excel","processing","xlsx","json","manifest")
   paths<-file.path(stage,basename(relative));names(paths)<-names(relative)
   saveRDS(e$tables,paths["data"],compress="xz",version=3)
   saveRDS(e$processing,paths["processing"],compress="xz",version=3)
@@ -1266,7 +1269,7 @@ publish_candidate <- function(e,dictionary) {
     rules_sha256=sha(file.path(e$root,"docs/data-cleaning-decisions.md")),analysis_plan_sha256=sha(file.path(e$root,"docs/analysis-plan.md")),
     renv_lock_sha256=sha(file.path(e$root,"renv.lock")),R_version=R.version.string,
     packages=setNames(lapply(needed,function(p)as.character(utils::packageVersion(p))),needed),
-    command="Rscript --vanilla scripts/03-harmonise/clean_tlv.R",source_versions=lapply(names(INPUTS),function(s)
+    command="Rscript --vanilla scripts/03-harmonise/clean_tlv.R --candidate",source_versions=lapply(names(INPUTS),function(s)
       list(season=s,raw=file.path("data/raw",INPUTS[[s]]),raw_sha256=RAW_SHA[[s]],form=file.path("instruments/xlsforms",INPUTS[[s]]),form_sha256=FORM_SHA[[s]])),
     external_choices=lapply(sort(list.files(file.path(e$root,"instruments/choice-lists"),pattern="[.]csv$",full.names=TRUE)),function(p)list(path=file.path("instruments/choice-lists",basename(p)),sha256=sha(p))),
     table_inventory=e$table_info,excel_sheet_names=as.list(dictionary$sheets),feature_coverage=e$processing$feature_coverage,validation=e$processing$validation,
@@ -1279,10 +1282,14 @@ publish_candidate <- function(e,dictionary) {
     tlv_assert(sha(e$inputs[[s]]$raw)==RAW_SHA[[s]]&&sha(e$inputs[[s]]$form)==FORM_SHA[[s]],"Input changed during build")
   }
   destinations<-file.path(e$root,relative)
-  for(p in destinations) {
-    dir.create(dirname(p),recursive=TRUE,showWarnings=FALSE)
-    tlv_assert(startsWith(tolower(normalizePath(dirname(p),winslash="/")),paste0(tolower(e$root),"/")),"Output path escaped checkout")
-  }
+  candidate_dir<-file.path(e$root,"outputs/clean-candidate")
+  output_root<-dirname(candidate_dir)
+  dir.create(output_root,showWarnings=FALSE)
+  tlv_assert(identical(tolower(normalizePath(output_root,winslash="/",mustWork=TRUE)),tolower(output_root)),
+    "Candidate output root does not resolve to the expected checkout path")
+  dir.create(candidate_dir,showWarnings=FALSE)
+  tlv_assert(identical(tolower(normalizePath(candidate_dir,winslash="/",mustWork=TRUE)),tolower(candidate_dir)),
+    "Candidate destination does not resolve to the expected isolated directory")
   install_artifacts(paths,destinations,file.path(stage,"previous"))
   message("Validated local candidate: ",nrow(e$tables$field_units)," field beds; ",nrow(e$tables$germination_batches),
     " germination batches; ",length(e$tables)," linked tables; ",nrow(dictionary$variables)," dictionary variables.")

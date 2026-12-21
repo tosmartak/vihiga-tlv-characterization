@@ -1,5 +1,7 @@
 # Data Directory
 
+**Publication sequence, 2026-12-21.** The planned institutional deposit contains the approved cleaned, processed dataset and documentation. Raw exports remain restricted under the existing release rules. The interactive catalogue may be published first; add the permanent dataset link here, in the project README and on the website when deposited. The website uses its own bundled display data and does not require access to the local Excel/RDS files or a live repository connection. This sequence does not change the frozen data or authorize a new raw-data release.
+
 The contents of `raw/`, `interim/`, `processed/`, and `external/` are ignored by Git by default.
 
 - `raw/`: exact immutable ODK or FormShare exports and repeat tables
@@ -26,7 +28,7 @@ Start with the local clean Excel workbook at `data/processed/tlv_analysis_ready.
 | `../metadata/data-dictionary/tlv_dictionary.json` | Structured definitions, source field references and the mapping between Excel sheets and R tables |
 | `../metadata/provenance/tlv_release_manifest.json` | Source, build and output fingerprints, environment, validation and freeze approval |
 
-Version 1.0.0 was approved as the scientific analysis baseline on 2026-11-06. Use the file fingerprints in the [manifest](../metadata/provenance/tlv_release_manifest.json) to identify this dataset before analysis. Preserve the frozen files in the controlled project workspace and review future builds separately. Public packaging and release follow the [data-management requirements](../docs/data-management.md#publication-release).
+Version 1.0.0 was approved as the scientific analysis baseline on 2026-11-06. Use the file fingerprints in the [manifest](../metadata/provenance/tlv_release_manifest.json) to identify this dataset before analysis. The cleaning command requires `--candidate` and writes to `outputs/clean-candidate/`. Compare any new candidate with the frozen files before considering a new release. Public packaging and release follow the [data-management requirements](../docs/data-management.md#publication-release).
 
 ## Using the tables
 

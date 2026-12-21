@@ -99,6 +99,8 @@ Use three linked reading layers within one report: an opening collection/design 
 
 ### Catalogue questions and chapter blueprint
 
+**Editorial implementation, 2026-12-07:** The owner approved removing the eight redundant crop-closing summaries, retaining unique evidence in its thematic destination and reserving interpretation for a full Discussion. Section 3.10's substantive comparative results remain. Amaranth is next, revised one subsection at a time using the [C89 evidence and presentation plan](catalogue-report-map.md#c89-crop-summary-removal-and-amaranth-revision-plan). The C01-C12 analytical coverage and scientific methods below remain authoritative; the editorial change does not remove a trait, analytical result or supplementary record.
+
 Every chapter reports applicability, valid bed/batch counts, observed environments, source measurement stage, and limitations before interpretation. Species comparisons are descriptive only where anatomy, units and protocol are genuinely comparable. Within-species contrasts carry the main comparative meaning.
 
 | Chapter and question | Contents that must be covered | Required summaries/features | Principal display or table |

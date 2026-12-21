@@ -4,9 +4,13 @@ This repository supports the reproducible management, quality assurance, harmoni
 
 The study evaluates species- and entry-level variation across establishment, phenology, vegetative morphology, reproductive traits, seed characteristics, and post-harvest seed traits. It also examines how consistently these characteristics are expressed across locations and seasons.
 
-> **Project status, 2026-11-06.** Scientific freeze v1.0.0 covers 702 field beds and 234 germination batches across 29 linked tables. The clean Excel and R datasets are held in the project workspace. Catalogue work follows approval of the next step in the plan. [Data guide](data/README.md) · [Freeze record](implementations.md#c16-scientific-freeze-v100) · [Project plan](PLANS.md)
+> **Project status, 2026-12-19.** Scientific freeze v1.0.0 covers 702 field beds and 234 nursery batches across 29 linked tables. The 393-page Word catalogue is preserved. The local dashboard covers all eight crops, 39 entries and seven comparative-synthesis themes with 22 comparisons, full entry/site/season filters, compact charts, contextual cards, original figures and canonical supporting tables. The final two-pass review checks all 408 crop controls, 7,116 numerical cells, 39 entry filters, 48 crop-setting filters, 22 synthesis filters and 167 canonical table panels, plus responsive layouts and real downloads. Explore replaces duplicate Compare; old links retain selections. Interface accents share dark green, with lighter glass sticky filters. Scientific colours and all source values are unchanged. Observation dates span 2024–2026, with nursery sowing in 2024/2025. Overview/About identify Alliance of Bioversity International and CIAT implementation and Biovision Foundation funding; the shared footer carries those credits. Public files, team Methods/author inputs and explicit publication approval remain separate gates. Formal citation/licensing metadata is deferred until print publication under the owner's instruction. [Data guide](data/README.md) · [Local dashboard](outputs/catalogue/interactive/index.html) · [Current implementation](implementations.md#c241-dashboard-credits-card-padding-and-publication-options)
+
+**Current local files, 2026-12-21.** The continuing working report is now `vihiga-tlv-catalogue-revised.docx`, renamed without content changes. The website retains a Publication forthcoming placeholder link for the unpublished catalogue and downloads the complete supplementary PDF. C245 supersedes the earlier non-clickable badge with aligned cards and the shared dark-green/white hover treatment. Superseded report snapshots are discarded rather than archived. The website operates from bundled data independently of local analytical files; the future institutional deposit contains cleaned, processed data, with its permanent link to be added later. [Cleanup and verification](implementations.md#c244-project-cleanup-public-downloads-and-report-rename).
 
 ## Study at a glance
+
+**Publishing assessment, 2026-12-21.** GitHub Pages and the complete supplementary PDF/direct-link approach are agreed. The owner-confirmed Free plan requires a public publishing repository. Making the current research repository public is now under assessment alongside the private-research/public-website option. No visibility change is approved. The tracked history, current uncommitted sources, website data exposure and institutional-deposition roles are compared in the [publication assessment](docs/data-management.md#public-repository-assessment-2026-12-21). [Execution record](implementations.md#c243-public-repository-and-institutional-deposition-assessment).
 
 | Component | Design |
 |---|---|
@@ -114,7 +118,7 @@ The Season 1 XLSForm and the later-season form store selected traits at differen
 └── README.md
 ```
 
-`instruments/materials/` retains descriptor sources; `instruments/xlsforms/old/` retains historical forms. Historical team-response workbooks currently remain under ignored `outputs/audits/`; they are evidence, not disposable generated outputs. The integrated cleaner is `scripts/03-harmonise/clean_tlv.R`, with focused checks in `tests/test_clean_tlv.R`. No substantive analysis entry point has been implemented.
+`instruments/materials/` retains descriptor sources, and `instruments/xlsforms/old/` retains historical forms. Historical team-response workbooks remain under ignored `outputs/audits/` as evidence. The integrated cleaner is `scripts/03-harmonise/clean_tlv.R`, with focused checks in `tests/test_clean_tlv.R`. The catalogue analysis entry point is `scripts/04-analysis/catalogue.R`.
 
 ## Project navigation
 
@@ -147,13 +151,53 @@ Run the integrated cleaning/features/dictionary build from the repository root w
 ```powershell
 $env:LC_ALL = 'C'
 $env:LANG = 'C'
-& 'C:\Program Files\R\R-4.6.1\bin\Rscript.exe' --vanilla .\scripts\03-harmonise\clean_tlv.R
+& 'C:\Program Files\R\R-4.6.1\bin\Rscript.exe' --vanilla .\scripts\03-harmonise\clean_tlv.R --candidate
 & 'C:\Program Files\R\R-4.6.1\bin\Rscript.exe' --vanilla .\tests\test_clean_tlv.R
 ```
 
 Use `Rscript --vanilla` on another machine with R on PATH. `renv.lock` records dependencies; the build loads the restored project library and checks the required package versions without installing anything. An explicit restored library may be provided through `TLV_R_LIBRARY`. On a new machine, restore dependencies in R with `source("renv/activate.R"); renv::restore()` before building. Restoration may need outbound HTTPS; the local build needs no incoming network permission, server or firewall change. No global R settings are changed by the cleaner.
 
-Outputs and join instructions are in [data/README.md](data/README.md). For catalogue work, load the frozen files recorded in the release manifest. Use the build commands for reproducibility or a separate candidate review. Failed validation leaves the preceding valid artifacts in place.
+The cleaner requires `--candidate`. It writes the dataset, dictionary and candidate manifest to `outputs/clean-candidate/`. The frozen release retains its existing locations in the [data guide](data/README.md). Publication or a new scientific freeze is a separate approval.
+
+### Build the catalogue
+
+The [catalogue guide](outputs/catalogue/revision/README.md) links the approved Word and PDF files, the searchable companion and the detailed report rebuild. The [written content map](docs/catalogue-report-map.md) governs the report sequence and evidence.
+
+The [crop-comparison review copy (retired; disposition record)](outputs/catalogue/revision/cleanup-recovery.csv) reorganizes the report's figures and tables into complete comparisons within each crop, without separate entry sections. The saved source remains available for comparison. The [coverage crosswalk](outputs/catalogue/revision/crop-comparison-coverage.csv) preserves evidence destinations and the original profile prose for the subsequent narrative revision.
+
+The current [Methods Word](outputs/catalogue/revision/print-proof/vihiga-tlv-catalogue-revised.docx) contains the approved front matter, completed eight crop chapters, seven-theme synthesis, Discussion, use/limits/future evaluation and Conclusion. Its figure/table lists follow Contents, Executive Summary starts on page 15 and Introduction on page 17. The report has 393 pages, 73 main tables, 95 supplementary tables, 181 SVG analytical figures and eighteen Zotero fields. It is 2,325,082 bytes with SHA-256 `5d0159f919e935320525f5d165b649902417e5571dad02acabcc30baa78e6dea`. The matching supplementary Word/vector PDF remains 123 pages. [C228 checks](implementations.md#c228-exhibit-lists-in-front-matter) establish its saved pagination and conservation. Team Methods/source inputs and publication author details remain separate outstanding items.
+
+### Local interactive prototype
+
+Open [the dashboard](outputs/catalogue/interactive/index.html) in a current browser. Keep its folder in the checkout so original figure/report download links resolve. The page uses local HTML/CSS/JavaScript and needs no R process or web service for ordinary use. The overview introduces all eight crops; African nightshade, Amaranth, Cowpea and Pumpkin are implemented. Each has seven report-aligned themes, with 57, 26, 42 and 71 distinct interactive views respectively. All entries appear by default, with compact chart typography, stable comparison scales and observation/entry details in hover, keyboard-focus and click/tap cards. Data table views group Emm/Ess beneath merged season headings and retain all source observations in expandable cells; CSV downloads keep the tidy record format. Main Tables 1–24 and 43–53, Supplementary Tables S1–S29 and S65–S78 plus shared S53, original Figures 1–52 and 114–151, accessible numerical equivalents and CSV/native-text SVG downloads remain linked. Chart filters select actual entries/sites/seasons; complete report tables and findings retain their explicitly stated full-study scope. Seasonal stalk protocols, variable plant sampling, unavailable IQRs and the recorded germination window remain explicit. Pumpkin distinguishes its direct Season 1 architecture and fruit-level seed records from later individual-plant/nested-seed measurements, and its absent Season 1 50% flowering assessment. Among-fruit and within-fruit seed variation remain separate. Cowpea keeps its separate leaflet/pod/peduncle/plant samples accessible, explains seasonal eye-colour choices, and retains the source-qualified maturity extreme with its calendar context. The desktop header, left navigation and filters stay visible while scrolling; mobile filters open from a compact summary.
+
+Rebuild from the frozen release and exact current Word through the existing entry points, using an unoccupied destination:
+
+```powershell
+$env:TLV_CATALOGUE_BUILD = Join-Path $env:TEMP 'tlv-web-build'
+Rscript --vanilla scripts/04-analysis/catalogue.R --web-prototype-evidence
+python -B scripts/04-analysis/reorganize_catalogue.py --web-prototype --web-evidence "$env:TLV_CATALOGUE_BUILD/web-prototype-evidence.json" --source outputs/catalogue/revision/print-proof/vihiga-tlv-catalogue-revised.docx --destination "$env:TLV_CATALOGUE_BUILD/web-preview"
+python -B tests/test_catalogue_web.py --prototype "$env:TLV_CATALOGUE_BUILD/web-preview" --evidence "$env:TLV_CATALOGUE_BUILD/web-prototype-evidence.json"
+# Optional saved browser-review checks: append --interface-evidence <C239-review-folder> --review-evidence <C240-review-folder> --credits-evidence <C241-review-folder> --publication-evidence <C244-review-folder> --download-card-evidence <C245-review-folder>.
+```
+
+The private build requires the exact source Word and governed local data. Python requires the existing `lxml` dependency. Shared web helpers assemble the presentation; numerical summaries remain in R. A temporary-directory build can be verified there; install its five files together under `outputs/catalogue/interactive/` to resolve the report/figure links. No original figure regeneration or model fitting is involved. [C234 verification and remaining scope](implementations.md#c237-jute-mallow-dashboard-and-seven-crop-verification).
+
+[C71](implementations.md#c71-public-facing-nightshade-prose-and-matched-table-borders) records the reader-facing African nightshade prose, complete overview/nursery narrative-coverage check and Table 9 borders copied from Table 8. The reusable Results writing standard is in [Brains](Brains.md#working-agreement).
+
+[C87](implementations.md#c87-visible-setting-median-markers) retains that complete content and spacing while making the 36 setting-median ticks clearly visible over the diamonds in Figures 11/13. The C87 checkpoint Word is 1,222,001 bytes and 231 pages; all text, tables, comments, other figures and navigation are unchanged. The matching SVG/600 dpi PNG masters and future marker guidance are updated.
+
+[C73](implementations.md#c73-african-nightshade-vegetative-integration-and-word-save-verification) records Section 3.2.3, its consolidated setting table, individual-blade and within-bed-variation figures, preserved owner arrangements and comments, and matching supplement. The C73 checkpoint Word is approximately 1.22 MB. A controlled Word-save test confirmed that manual saving can recreate PNG compatibility previews and uncompressed media; the SVG artwork remains unchanged. Reapply the shared lossless export at delivery.
+
+[C75](implementations.md#c75-final-african-nightshade-vegetative-figure-refinement) completes the approved Section 3.2.3 presentation refinement: Figure 5 has grouped season/site labels, pale season bands and observed ranges, with all bed points and medians retained. The same Word remains SVG-only, with unchanged tables, narratives, comments and other figures.
+
+[C77](implementations.md#c77-african-nightshade-flowering-integration) implements the approved Section 3.2.4: revised comparative prose, one two-panel Figure 6 and a complete S5 preserving the calendar dates and timing summaries from the three removed main tables. That checkpoint has a 228-page verified print and 24-page supplement.
+
+[C79](implementations.md#c79-african-nightshade-fruit-integration) implements Section 3.2.5 with five complete crop-specific figures, two consolidated quantitative tables and matching S6/S7. Fruit ratios and their IQRs use two decimals. All 48 calendar medians and 120 quantitative setting summaries are preserved. The C79 checkpoint Word has a 229-page verified print, a 25-page supplement and 473 indexed exhibits. Earlier owner arrangements, all 13 comments, frozen data and the completed audit remain intact.
+
+[C80](implementations.md#c80-purple-black-identification-swatch) refined Figure 9 with the owner-approved two-tone key for the single Purple black category. That checkpoint preserved the owner's saved text and formatting and remained about 1.2 MB after the shared SVG-only export. Only page 27 changed. The Section 3.2.6 architecture proposal was under review at that checkpoint.
+
+Run `Rscript --vanilla scripts/04-analysis/catalogue.R` from the repository root to build the HTML and CSV from the frozen release. Keep `tlv_entry_summaries.csv` beside `tlv_catalogue.html` so the entry downloads resolve. Build the editable report and verification proofs in a separate temporary directory. The private editorial and verified reporting Word inputs are kept under `data/external/catalogue/`. All active builders are under `scripts/04-analysis/`. The [rebuild sequence](outputs/catalogue/revision/README.md#rebuild-the-written-report) lists the inputs, commands and print checks.
 
 The completed audit remains available for reproduction with:
 
