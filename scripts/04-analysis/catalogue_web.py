@@ -610,7 +610,6 @@ def build_pages_package(prototype, destination):
         assert '<html lang="en">' in markup
         markup = markup.replace('<html lang="en">','<html lang="en" data-release="public">').replace('This interactive preview requires JavaScript.','This interactive catalogue requires JavaScript.')
         (stage/'index.html').write_text(markup,encoding='utf-8')
-        (stage/'.nojekyll').write_text('',encoding='utf-8')
         assets = [dict(path=p.relative_to(stage).as_posix(),bytes=p.stat().st_size,sha256=sha256(p.read_bytes()).hexdigest()) for p in sorted(stage.rglob('*')) if p.is_file()]
         manifest = dict(dataset_version=data['freeze'],report_sha256=SOURCE_HASH,data_sha256=sha256(data_bytes).hexdigest(),figures=181,supplementary_tables=95,assets=assets,table_links={k:'#view=tables&table='+k for k in data['tables']})
         (stage/'release-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')

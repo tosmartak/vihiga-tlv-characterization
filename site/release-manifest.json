@@ -6,11 +6,6 @@
   "supplementary_tables": 95,
   "assets": [
     {
-      "path": ".nojekyll",
-      "bytes": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    {
       "path": "app.css",
       "bytes": 46723,
       "sha256": "8adf2532caa7dc43efb06f70988310785f234e296bb956a76a498f1caf6d0fae"

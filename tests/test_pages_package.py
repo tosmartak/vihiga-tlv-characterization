@@ -20,7 +20,7 @@ def verify_package(folder):
     assert len(data['crops']) == 8 and len(data['figures']) == manifest['figures'] == 181
     assert {k for k in data['tables'] if k.startswith('S')} == {f'S{i}' for i in range(1,96)}
     assert len(manifest['table_links']) == len(data['tables']) == 167
-    expected = {'index.html','app.js','app.css','data.js','.nojekyll','release-manifest.json','assets/alliance-cgiar.jpg','assets/biovision.jpg','downloads/'+PDF_NAME}
+    expected = {'index.html','app.js','app.css','data.js','release-manifest.json','assets/alliance-cgiar.jpg','assets/biovision.jpg','downloads/'+PDF_NAME}
     for figure in data['figures']:
         for kind in ['svg','png']:
             name = figure[kind]
