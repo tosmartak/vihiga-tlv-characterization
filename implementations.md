@@ -20,6 +20,8 @@ Build in an unoccupied temporary destination, validate the exact public allowlis
 
 Applying attributes alone does not refresh already indexed, stat-unchanged files: use `git add --renormalize -- site/data.js site/index.html`. The preserved CRLF endings must also be declared through the site's `cr-at-eol` whitespace attribute while retaining trailing-space and indentation checks. Capture whitespace diagnostics privately rather than printing a minified data payload. Recheck actual indexed/committed bytes after applying the rule, not merely the local files or a successful add command.
 
+The final batched Git-object check also includes the manifest itself, whose own bytes are necessarily outside its asset hash list. Its JSON line endings had also been normalized. Refresh all reviewed tracked site entries under the new rule, including the manifest, and prove exact equality for all 371 files. Preserve the incremental local correction commits; do not force-push or rewrite them. This completes the byte-preservation gate before publication.
+
 ## C245. Publication-link cards and approved private checkpoint
 
 **2026-12-21, authority.** The owner explicitly approves committing and pushing the reviewed 39-path checkpoint to private origin/main, retaining datasets, audit outputs, Word/PDF files and the Excel dictionary locally. The same instruction clarifies that "hash" meant a retained publication-placeholder link, not the C244 non-clickable badge. Correct those already-reviewed JS/CSS/test/guide paths before committing. Public visibility, Pages settings and deployment remain unauthorized. Read-only remote checks confirm private main at the unchanged base `ae90921de4c9493e9896e71f70f087dca695f8bd`.
